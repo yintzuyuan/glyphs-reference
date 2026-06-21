@@ -1,0 +1,23 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "glyphs-reference",
+  "description": "Glyphs.app skills and knowledge base for Claude Code.",
+  "owner": {
+    "name": "TzuYuan Yin",
+    "email": "yintzuyuan@erikyin.net"
+  },
+  "plugins": [
+    {
+      "name": "glyphs-reference",
+      "source": "./",
+      "description": "Glyphs.app skills and knowledge base: Python/Obj-C API lookup, file format, SDK reference, UI components, package management, localization, and web search.",
+      "version": "1.1.0",
+      "author": { "name": "TzuYuan Yin", "email": "yintzuyuan@erikyin.net" },
+      "homepage": "https://erikyin.net/glyphs-reference/",
+      "repository": "https://github.com/yintzuyuan/glyphs-reference",
+      "license": "MIT",
+      "category": "design",
+      "keywords": ["glyphs", "font-design", "api-reference", "documentation", "extraction"]
+    }
+  ]
+}

@@ -33,7 +33,18 @@
 
 ## 安裝方式
 
-### 直接從本 repo（個人使用推薦）
+### 透過 marketplace（推薦）
+
+本 repo 同時也是一個 Claude Code plugin marketplace。在 Claude Code（或 Claude Desktop）中執行：
+
+```
+/plugin marketplace add yintzuyuan/glyphs-reference
+/plugin install glyphs-reference@glyphs-reference
+```
+
+註：`glyphs-sdk-reference` skill 需要內含的 `GlyphsSDK` submodule，marketplace 安裝會隨 repo 一併取得。
+
+### 直接從本 repo（本機開發用）
 
 克隆時帶上 submodules（取得 GlyphsSDK）：
 
@@ -48,12 +59,6 @@ git submodule update --init --recursive
 ```
 
 接著在 Claude Code 中將克隆的目錄指定為 local plugin source 即可使用。
-
-### 透過自訂 marketplace
-
-如果你維護自己的 Claude Code plugin marketplace，可在 marketplace 的 `plugins/` 目錄下用 submodule 引用本 repo，再透過你習慣的 marketplace 工作流使用。
-
-目前尚未發布專屬公開 marketplace；若使用需求增加，未來可能建立。
 
 ## 從 glyphs-info-mcp 遷移
 
