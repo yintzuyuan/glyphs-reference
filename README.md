@@ -33,7 +33,18 @@ Plus a meta-search agent (`agents/glyphs-meta-search.md`) for cross-skill querie
 
 ## Installation
 
-### Direct from this repo (recommended for individual use)
+### Via marketplace (recommended)
+
+This repo is also a Claude Code plugin marketplace. In Claude Code (or Claude Desktop), run:
+
+```
+/plugin marketplace add yintzuyuan/glyphs-reference
+/plugin install glyphs-reference@glyphs-reference
+```
+
+Note: the `glyphs-sdk-reference` skill relies on the bundled `GlyphsSDK` submodule, which the marketplace install fetches with the repo.
+
+### Direct from this repo (for local development)
 
 Clone with submodules to get GlyphsSDK:
 
@@ -48,12 +59,6 @@ git submodule update --init --recursive
 ```
 
 Then point Claude Code at the cloned directory as a local plugin source.
-
-### Via custom marketplace
-
-If you maintain your own Claude Code plugin marketplace, you can reference this repo as a submodule under your marketplace's `plugins/` directory and consume it through your usual marketplace workflow.
-
-A dedicated public marketplace for this plugin is not yet published; if usage warrants, one may be added later.
 
 ## Migration from glyphs-info-mcp
 
