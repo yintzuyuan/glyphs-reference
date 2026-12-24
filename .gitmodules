@@ -1,4 +1,4 @@
 [submodule "GlyphsSDK"]
 	path = GlyphsSDK
 	url = https://github.com/schriftgestalt/GlyphsSDK.git
-	branch = Glyphs3
+	branch = Glyphs4

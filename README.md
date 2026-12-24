@@ -27,9 +27,11 @@ Plus a meta-search agent (`agents/glyphs-meta-search.md`) for cross-skill querie
 
 ## Requirements
 
-- [Claude Code](https://docs.claude.com/en/docs/claude-code) installed
+- [Claude Code](https://code.claude.com/docs) installed
 - macOS (for Glyphs.app development workflows)
-- Optional: [`GlyphsSDK`](https://github.com/schriftgestalt/GlyphsSDK) — included as a submodule for `glyphs-sdk-reference`
+- Python 3.10 or later as `python3`
+- Glyphs 3 or Glyphs 4. The bundled references follow Glyphs 4 and mark what is Glyphs 4-only, so Glyphs 3 users get answers that fit their version. Skills that read the installed app (`glyphs-objc-headers`, `glyphs-localization`, `glyphs-packages`, `glyphs-vanilla-ui`, `glyphs-light-table`) use Glyphs 4 when present, otherwise Glyphs 3; set `GLYPHS_VERSION=3` to pin Glyphs 3 when both are installed
+- [`GlyphsSDK`](https://github.com/schriftgestalt/GlyphsSDK) (`Glyphs4` branch) — included as a submodule; `glyphs-python-api`, `glyphs-sdk-reference`, `glyphs-file-format`, and `glyphs-remote-scripts` read from it
 
 ## Installation
 
@@ -42,7 +44,7 @@ This repo is also a Claude Code plugin marketplace. In Claude Code (or Claude De
 /plugin install glyphs-reference@glyphs-reference
 ```
 
-Note: the `glyphs-sdk-reference` skill relies on the bundled `GlyphsSDK` submodule, which the marketplace install fetches with the repo.
+Note: four skills rely on the bundled `GlyphsSDK` submodule, which the marketplace install fetches with the repo.
 
 ### Direct from this repo (for local development)
 
@@ -67,7 +69,7 @@ If you previously used [`glyphs-info-mcp`](https://github.com/yintzuyuan/glyphs-
 - The MCP is in **maintenance mode**; this plugin is the recommended path forward
 - Same data, ~98% lower token usage via Skills progressive disclosure
 - Migration steps:
-  1. Remove `glyphs-info-mcp` entry from your `claude_desktop_config.json` (or unset its activation in your environment)
+  1. Remove the `glyphs-info-mcp` server: in Claude Code run `claude mcp remove glyphs-info-mcp`; in Claude Desktop delete its entry from `claude_desktop_config.json`. Left in place, both load side by side and the token saving is lost
   2. Install this plugin (see Installation above)
   3. The skills are auto-discovered; no manual configuration needed
 

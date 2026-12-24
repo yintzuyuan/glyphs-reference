@@ -28,25 +28,25 @@ Search Glyphs official resources with progressive content loading.
 ### Quick Search (All Sources)
 
 ```bash
-python scripts/search_all.py "variable font"
+python3 scripts/search_all.py "variable font"
 ```
 
 ### Individual Search
 
 ```bash
-python scripts/search_forum.py "kerning"
-python scripts/search_tutorials.py "opentype"
-python scripts/search_news.py "released"
+python3 scripts/search_forum.py "kerning"
+python3 scripts/search_tutorials.py "opentype"
+python3 scripts/search_news.py "released"
 ```
 
 ### Handbook Search
 
 ```bash
 # Browse chapter structure (titles/paths)
-python scripts/search_handbook_toc.py "kerning"
+python3 scripts/search_handbook_toc.py "kerning"
 
 # Search page content (fulltext)
-python scripts/search_handbook_fulltext.py "add component"
+python3 scripts/search_handbook_fulltext.py "add component"
 ```
 
 **When to use which:**
@@ -64,19 +64,19 @@ The Custom Parameters page (105K chars, 182 parameters) requires special handlin
 
 ```bash
 # List all parameters (names only)
-python scripts/search_custom_parameters.py
+python3 scripts/search_custom_parameters.py
 
 # Search by keyword
-python scripts/search_custom_parameters.py "blue"
+python3 scripts/search_custom_parameters.py "blue"
 
 # Search with descriptions (truncated)
-python scripts/search_custom_parameters.py "hinting" --detail
+python3 scripts/search_custom_parameters.py "hinting" --detail
 
 # Get full details for specific parameter
-python scripts/fetch_custom_parameter.py "blueScale"
+python3 scripts/fetch_custom_parameter.py "blueScale"
 
 # Fuzzy match multiple parameters
-python scripts/fetch_custom_parameter.py "Color" --fuzzy
+python3 scripts/fetch_custom_parameter.py "Color" --fuzzy
 ```
 
 **Workflow for Custom Parameters:**
@@ -85,13 +85,13 @@ python scripts/fetch_custom_parameter.py "Color" --fuzzy
 User: "What does blueScale do?"
 
 1. Direct lookup:
-   $ python scripts/fetch_custom_parameter.py "blueScale"
+   $ python3 scripts/fetch_custom_parameter.py "blueScale"
    → Full description
 
 User: "What parameters are related to color?"
 
 1. Search parameters:
-   $ python scripts/search_custom_parameters.py "color" --detail
+   $ python3 scripts/search_custom_parameters.py "color" --detail
    → 11 matching parameters with descriptions
 ```
 
@@ -101,13 +101,13 @@ User: "What parameters are related to color?"
 
 ```bash
 # First 3000 chars
-python scripts/fetch_content.py <url>
+python3 scripts/fetch_content.py <url>
 
 # Continue from offset
-python scripts/fetch_content.py <url> --offset 3000
+python3 scripts/fetch_content.py <url> --offset 3000
 
 # Full content (use sparingly, NOT for Custom Parameters)
-python scripts/fetch_content.py <url> --full
+python3 scripts/fetch_content.py <url> --full
 ```
 
 **Handbook tip:** Append `document.md` to URL for clean Markdown:
@@ -133,10 +133,10 @@ https://handbook.glyphsapp.com/kerning/document.md
 
 ```bash
 # This will show warning and suggest search_custom_parameters.py
-python scripts/fetch_content.py "https://handbook.glyphsapp.com/custom-parameter-descriptions/"
+python3 scripts/fetch_content.py "https://handbook.glyphsapp.com/custom-parameter-descriptions/"
 
 # Force bypass (use with caution)
-python scripts/fetch_content.py "..." --full --force
+python3 scripts/fetch_content.py "..." --full --force
 ```
 
 ## Workflow Example
@@ -145,11 +145,11 @@ python scripts/fetch_content.py "..." --full --force
 User: "How do I add components?"
 
 1. Fulltext search (finds instructions):
-   $ python scripts/search_handbook_fulltext.py "add component"
+   $ python3 scripts/search_handbook_fulltext.py "add component"
    → Building Composites, Batch Commands
 
 2. Fetch content:
-   $ python scripts/fetch_content.py "https://handbook.../components/document.md"
+   $ python3 scripts/fetch_content.py "https://handbook.../components/document.md"
 ```
 
 ## Requirements

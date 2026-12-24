@@ -24,11 +24,12 @@ def load_script(name: str):
 load_script("_lighttable_utils")
 load_script("read_api")
 
-# Default Light Table path
-_DEFAULT_LT_PATH = (
-    Path.home()
-    / "Library/Application Support/Glyphs 3/Repositories/Light-Table"
-)
+# Default Light Table locations (Glyphs 4 first, then Glyphs 3), as the scripts resolve them
+_LT_CANDIDATES = [
+    Path.home() / "Library/Application Support" / f"Glyphs {v}" / "Repositories/Light-Table"
+    for v in ("4", "3")
+]
+_DEFAULT_LT_PATH = next((p for p in _LT_CANDIDATES if p.is_dir()), _LT_CANDIDATES[0])
 
 # Mock API source covering all parsing patterns:
 # - Enum (DocumentState, ObjectStatus)

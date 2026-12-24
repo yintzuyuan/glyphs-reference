@@ -34,7 +34,7 @@ class TestQuerySchemaQuery:
         assert result.returncode == 0
         data = json.loads(result.stdout)
         assert data["name"] == "anchor"
-        assert data["schema"] == "glyphs-3"
+        assert data["schema"] == "glyphs-4"
         assert "definition" in data
         assert data["definition"]["type"] == "object"
 
@@ -83,7 +83,7 @@ class TestQuerySchemaList:
         result = run_query_schema("--list", env_override=env)
         assert result.returncode == 0
         data = json.loads(result.stdout)
-        assert data["schema"] == "glyphs-3"
+        assert data["schema"] == "glyphs-4"
         assert len(data["definitions"]) > 20
         assert "anchor" in data["definitions"]
         assert "glyph" in data["definitions"]
@@ -99,6 +99,20 @@ class TestQuerySchemaList:
         assert result.returncode == 0
         data = json.loads(result.stdout)
         assert data["schema"] == "fontinfo-3"
+
+
+class TestQuerySchemaV4:
+    """Test the format version 4 schemas (Glyphs 4)."""
+
+    def test_list_glyphs_4(self, env_sdk_path, spec_v4_path):
+        import os
+
+        env = os.environ.copy()
+        env["GLYPHS_SDK_PATH"] = str(env_sdk_path)
+        result = run_query_schema("--list", "--schema", "glyphs-4", env_override=env)
+        assert result.returncode == 0
+        data = json.loads(result.stdout)
+        assert "kerningContext" in data["definitions"]
 
 
 class TestQuerySchemaEdgeCases:

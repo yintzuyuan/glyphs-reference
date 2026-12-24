@@ -83,15 +83,15 @@ Access via `NSClassFromString()` / `objc_getClass()` in ObjC, or `objc.lookUpCla
 ```
 1. Check state:     font.lt_document_state == DocumentState.OPERATIONAL
 2. Get records:     records = font.lt_available_records
-3. Load version:    font.lt_load_version(record, callback)
-4. Check status:    glyph.lt_status  (UNMODIFIED / ADDED / MODIFIED)
+3. Load version:    font.lt_load_version(record, callback)   # callback(version, error)
+4. Check status:    glyph.lt_status  (UNKNOWN / UNMODIFIED / ADDED / MODIFIED; release 0.18.2 spells the last one MODIFED)
 5. Get restore info: info = glyph.lt_restoration_info()
 6. Restore:         info.restore_glyph_as_replacement()
 ```
 
 ## Prerequisites
 
-- Light Table plugin installed in Glyphs 3
+- Light Table plugin installed in Glyphs
 - Font must be in a Git repository
 - `import lighttable` must be called in script context (Glyphs macro panel or plugin)
 

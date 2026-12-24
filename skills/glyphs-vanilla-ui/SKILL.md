@@ -1,21 +1,24 @@
 ---
 name: glyphs-vanilla-ui
-description: "Queries Vanilla GUI library (schriftgestalt/vanilla fork) for Glyphs 3 plugin UI development. Use when building plugin UIs with windows, buttons, text fields, or lists, finding available Vanilla components, or looking up component APIs like Window, List2, or PopUpButton parameters."
+description: "Queries Vanilla GUI library (schriftgestalt/vanilla fork) for Glyphs plugin UI development. Use when building plugin UIs with windows, buttons, text fields, or lists, finding available Vanilla components, or looking up component APIs like Window, List2, or PopUpButton parameters."
 ---
 
 # Vanilla GUI Library Skill
 
-Query the Vanilla GUI library (schriftgestalt/vanilla fork) used by Glyphs 3 for building plugin UIs — windows, buttons, text fields, lists, and more.
+Query the Vanilla GUI library (schriftgestalt/vanilla fork) used by Glyphs for building plugin UIs — windows, buttons, text fields, lists, and more.
 
 > Run all scripts from this skill's base directory. Prepend the base directory path to `scripts/` when executing.
 
 ## Vanilla Path
 
-```
-${GLYPHS_VANILLA_PATH:-~/Library/Application Support/Glyphs 3/Repositories/vanilla/Lib/vanilla}
-```
+Resolved in this order; the first location that exists is used:
 
-If `GLYPHS_VANILLA_PATH` is not set, try `GLYPHS_REPOSITORIES_PATH/vanilla/Lib/vanilla`, then the default path above.
+1. `$GLYPHS_VANILLA_PATH`
+2. `$GLYPHS_REPOSITORIES_PATH/vanilla/Lib/vanilla`
+3. `~/Library/Application Support/Glyphs 4/Repositories/vanilla/Lib/vanilla`
+4. `~/Library/Application Support/Glyphs 3/Repositories/vanilla/Lib/vanilla`
+
+Set `GLYPHS_VERSION=3` or `GLYPHS_VERSION=4` to look in one version's folder only. Vanilla is installed per Glyphs version through the Plugin Manager (Modules). Glyphs 4 additionally ships type stubs at `/Applications/Glyphs 4.app/Contents/Scripts/typing/vanilla/`; those are `.pyi` files for editors, not the library source.
 
 ## Quick Start: Browse All Components
 

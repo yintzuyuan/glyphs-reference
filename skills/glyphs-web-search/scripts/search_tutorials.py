@@ -2,11 +2,11 @@
 """Search Glyphs official tutorials.
 
 Usage:
-    python search_tutorials.py <query> [--limit N]
+    python3 search_tutorials.py <query> [--limit N]
 
 Examples:
-    python search_tutorials.py "kerning"
-    python search_tutorials.py "variable font" --limit 10
+    python3 search_tutorials.py "kerning"
+    python3 search_tutorials.py "variable font" --limit 10
 
 Output:
     Lightweight list of tutorials (~2KB) with title and URL.

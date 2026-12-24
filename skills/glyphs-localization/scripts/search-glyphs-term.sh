@@ -1,6 +1,7 @@
 #!/bin/bash
 # Glyphs Term Search - Comprehensive localization search tool
-# Searches .strings files and NIB files across all Glyphs 3 components
+# Searches .strings files and NIB files across all Glyphs components
+# App selection: GLYPHS_APP_PATH > GLYPHS_VERSION (3 or 4) > Glyphs 4 > Glyphs 3.
 #
 # Usage: ./search-glyphs-term.sh [OPTIONS] <term> <language>
 #
@@ -82,16 +83,12 @@ if [ "$ALL_LANGS" = false ] && [ -z "$LANG" ]; then
   exit 1
 fi
 
-# Check Glyphs 3 installation
-if [ ! -d "/Applications/Glyphs 3.app" ]; then
-  echo "Error: Glyphs 3 not found at /Applications/Glyphs 3.app"
-  exit 1
-fi
+# Locate the Glyphs installation
+source "$(dirname "${BASH_SOURCE[0]}")/_glyphs_app.sh"
+resolve_glyphs_app || exit 1
 
-# Define search paths
-GLYPHS_APP="/Applications/Glyphs 3.app"
+# Define search paths (framework dirs are in GLYPHS_FRAMEWORK_RESOURCES)
 BASE_RESOURCES="$GLYPHS_APP/Contents/Resources"
-CORE_FRAMEWORK="$GLYPHS_APP/Contents/Frameworks/GlyphsCore.framework/Versions/A/Resources"
 PLUGINS_DIR="$GLYPHS_APP/Contents/PlugIns"
 
 # Determine languages to search
@@ -104,7 +101,7 @@ fi
 # Output functions
 output_text_header() {
   echo "=========================================="
-  echo "Glyphs 3 Localization Search Results"
+  echo "$GLYPHS_APP_NAME Localization Search Results"
   echo "=========================================="
   echo "Term: $TERM"
   echo "Languages: ${LANGS[*]}"
@@ -283,8 +280,11 @@ for CURRENT_LANG in "${LANGS[@]}"; do
     # Search main app
     search_strings "$CURRENT_LANG" "$BASE_RESOURCES/$CURRENT_LANG.lproj" "Main App"
 
-    # Search GlyphsCore framework
-    search_strings "$CURRENT_LANG" "$CORE_FRAMEWORK/$CURRENT_LANG.lproj" "GlyphsCore"
+    # Search frameworks (GlyphsCore; in Glyphs 4 also GlyphsApp)
+    for FRAMEWORK_RESOURCES in "${GLYPHS_FRAMEWORK_RESOURCES[@]}"; do
+      FRAMEWORK_NAME=$(basename "${FRAMEWORK_RESOURCES%/Versions/A/Resources}" .framework)
+      search_strings "$CURRENT_LANG" "$FRAMEWORK_RESOURCES/$CURRENT_LANG.lproj" "$FRAMEWORK_NAME"
+    done
   fi
 
   if [ "$SEARCH_STRINGS" = true ]; then

@@ -11,11 +11,18 @@ Search and browse Glyphs plugins, scripts, and Python modules across local insta
 
 ## Path Resolution
 
+Each Glyphs version keeps its own folder: `~/Library/Application Support/Glyphs 3/` and `~/Library/Application Support/Glyphs 4/`. Packages installed in one are not visible to the other, so **search the folder of the version the user works in** (`ls ~/Library/Application\ Support/ | grep Glyphs` shows which exist).
+
 ```
-SCRIPTS=${GLYPHS_SCRIPTS_PATH:-~/Library/Application Support/Glyphs 3/Scripts}
-PLUGINS=${GLYPHS_PLUGINS_PATH:-~/Library/Application Support/Glyphs 3/Plugins}
-REPOS=${GLYPHS_REPOSITORIES_PATH:-~/Library/Application Support/Glyphs 3/Repositories}
+GLYPHS_DIR=~/Library/Application Support/Glyphs <3 or 4>
+SCRIPTS=${GLYPHS_SCRIPTS_PATH:-$GLYPHS_DIR/Scripts}
+PLUGINS=${GLYPHS_PLUGINS_PATH:-$GLYPHS_DIR/Plugins}
+REPOS=${GLYPHS_REPOSITORIES_PATH:-$GLYPHS_DIR/Repositories}
 ```
+
+`scripts/inspect_package.py` resolves `Repositories/` by itself: `GLYPHS_REPOSITORIES_PATH`, then the Glyphs 4 folder, then the Glyphs 3 folder, taking the first that exists. Set `GLYPHS_VERSION=3` or `GLYPHS_VERSION=4` to pin one.
+
+The registry scripts read the `glyphs3` branch of `schriftgestalt/glyphs-packages`, the only versioned branch upstream publishes. A package listed there is not guaranteed to work in Glyphs 4; check the package's own repository when that matters.
 
 Three-layer architecture:
 - **`Repositories/`** — All installed packages (git clones, plugins + scripts + modules mixed)

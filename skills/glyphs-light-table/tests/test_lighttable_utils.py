@@ -29,13 +29,34 @@ class TestGetLightTablePath:
     def test_default_path_fallback(self, lt_path, monkeypatch):
         """Falls back to default path when env var not set."""
         monkeypatch.delenv("GLYPHS_LIGHT_TABLE_PATH", raising=False)
+        monkeypatch.delenv("GLYPHS_VERSION", raising=False)
         result = _utils.get_lighttable_path()
         assert result == lt_path
+
+    def test_prefers_glyphs_4_then_glyphs_3(self, tmp_path, monkeypatch):
+        """Glyphs 4 location wins when both exist; Glyphs 3 is the fallback."""
+        g4 = tmp_path / "Glyphs 4" / "Light-Table"
+        g3 = tmp_path / "Glyphs 3" / "Light-Table"
+        g3.mkdir(parents=True)
+        monkeypatch.delenv("GLYPHS_LIGHT_TABLE_PATH", raising=False)
+        monkeypatch.setattr(_utils, "_app_support_candidates", lambda rel: [g4, g3])
+        assert _utils.get_lighttable_path() == g3
+        g4.mkdir(parents=True)
+        assert _utils.get_lighttable_path() == g4
+
+    def test_glyphs_version_pins_one_location(self, monkeypatch):
+        """GLYPHS_VERSION limits the search to that version's folder."""
+        monkeypatch.setenv("GLYPHS_VERSION", "3")
+        candidates = _utils._app_support_candidates("Repositories/Light-Table")
+        assert len(candidates) == 1
+        assert "Glyphs 3" in str(candidates[0])
 
     def test_missing_path_raises(self, monkeypatch):
         """Raises FileNotFoundError when no path is available."""
         monkeypatch.delenv("GLYPHS_LIGHT_TABLE_PATH", raising=False)
-        monkeypatch.setattr(_utils, "_DEFAULT_LT_PATH", Path("/nonexistent"))
+        monkeypatch.setattr(
+            _utils, "_app_support_candidates", lambda rel: [Path("/nonexistent")]
+        )
         with pytest.raises(FileNotFoundError):
             _utils.get_lighttable_path()
 

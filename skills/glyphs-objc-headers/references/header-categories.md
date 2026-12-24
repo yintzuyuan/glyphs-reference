@@ -1,6 +1,8 @@
-# GlyphsCore Headers Category Guide
+# Glyphs Headers Category Guide
 
-The 174 header files fall into the following broad categories. Each category lists discovery patterns and representative files rather than an exhaustive index.
+The header files fall into the following broad categories. Each category lists discovery patterns and representative files rather than an exhaustive index.
+
+File names and counts below describe **Glyphs 3** (174 headers, all in `GlyphsCore.framework`). **Glyphs 4** splits them: the data model stays in `GlyphsCore.framework`, while plugin protocols, UI controllers, and views move to `GlyphsApp.framework` (dialog classes to `GlyphsKit.framework`). For Glyphs 4, run each discovery pattern across the whole `Frameworks/` directory. Known differences are noted per category.
 
 ## Core Data Model
 
@@ -40,6 +42,8 @@ Protocol definitions that plugin developers must implement.
 | `GlyphsToolEventProtocol.h` | Tool event handling interface |
 | `GSAppDelegateProtocol.h` | App delegate access |
 
+**Glyphs 4**: all of these are in `GlyphsApp.framework`. `GlyphsFilterProtocol.h` is replaced by `GlyphsFilterPluginProtocol.h` (GlyphsApp) and `GlyphsFilterCoreProtocol.h` (GlyphsCore).
+
 ## OpenType & Typography
 
 OpenType features, hinting, and metrics.
@@ -55,6 +59,8 @@ OpenType features, hinting, and metrics.
 | `GSAlignmentZone.h` | Alignment zones |
 | `GSCustomParameter.h` | Custom parameters |
 | `GSFontInfoProperty.h` / `GSFontInfoValue*.h` | Font info fields |
+
+**Glyphs 4**: `GSMetricValue.h` and `GSFontInfoProperty.h` are not present (the Python API shows the same renames: `GSMetricStore`, `GSInfoValue`). `Grep "Metric\|InfoValue\|InfoProperty"` across `Frameworks/` to find the current names.
 
 ## UI Controllers & Views
 
@@ -72,6 +78,8 @@ Inspectors, dialogs, panels, and other UI components.
 | `GSGlyphCell.h` / `GSGlyphCellView.h` | Glyph cell view |
 | `GSProgressWindowController.h` | Progress window |
 
+**Glyphs 4**: these are in `GlyphsApp.framework`, except `GSDialogController.h` (`GlyphsKit.framework`). `GSDialogContentView.h`, `GSGlyphEditViewProtocol.h`, and `GSWindowControllerProtocol.h` are not present.
+
 ## Drawing & Geometry
 
 Path drawing, geometry computation, and the Pen protocol.
@@ -86,6 +94,8 @@ Path drawing, geometry computation, and the Pen protocol.
 | `GSPathOperator.h` / `GSPathSegment.h` | Path operations |
 | `GSFlattenPen.h` / `GSSVGPen.h` / `GSBezStringPen.h` | Specialized Pens |
 | `GSProxyShapes.h` | Proxy shapes |
+
+**Glyphs 4**: `GSGeometrieHelper.h` and `GSFlattenPen.h` are not present.
 
 ## Foundation Categories
 
@@ -114,6 +124,8 @@ Utility classes that do not fit the categories above.
 | `GSInterpolationFontProxy.h` | Interpolation proxy |
 | `GSOutlineImporter.h` | Outline import |
 | `GlyphsCore.h` | Framework umbrella header |
+
+**Glyphs 4**: `GSCallbackHandler.h` is in `GlyphsApp.framework`; `GSSubstitution.h` is not present.
 
 ## Search strategy
 

@@ -19,10 +19,10 @@ The entire API is contained in 4 files (~210 lines total):
 
 | File | Lines | Content |
 |------|-------|---------|
-| `Glyphs.py` | 106 | Bridge module: connection, factory functions, RunScript, constants |
-| `testExternal.py` | 103 | 6 usage examples (export, UFO, RunScript, layer access, etc.) |
+| `Glyphs.py` | 105 | Bridge module: connection, factory functions, RunScript, constants |
+| `testExternal.py` | 102 | 6 usage examples (export, UFO, RunScript, layer access, etc.) |
 | `accessSpecificVersion.py` | 5 | Connect to a specific Glyphs build version |
-| `Readme.md` | 3 | Brief description |
+| `Readme.md` | 2 | Brief description |
 
 ## Key Concept: NSConnection Bridge
 
@@ -45,7 +45,7 @@ The bridge uses macOS Distributed Objects (`NSConnection`) to connect to a runni
 
 ## Quick Start: Read the API
 
-The full API is in a single 106-line file:
+The full API is in a single 105-line file:
 
 ```bash
 Read ${GLYPHS_SDK_PATH}/Glyphs remote scripts/Glyphs.py
@@ -69,41 +69,51 @@ Examples include: export instances, write UFO, run script inside Glyphs, access 
 Read ${GLYPHS_SDK_PATH}/Glyphs remote scripts/accessSpecificVersion.py
 ```
 
-Uses the `application()` function with a version-specific port name.
+Uses `application(appName, port)` with a version-specific port name.
 
 ## Worked workflow — "Export every instance of a font from a terminal script"
 
 ```python
-# external_export.py — run with /usr/bin/python3 external_export.py
+# external_export.py — run with python3 external_export.py (needs PyObjC)
+import os
 import sys
 sys.path.insert(0, "/path/to/Glyphs remote scripts")
-from Glyphs import application, font
+from Foundation import NSURL
+from Glyphs import Glyphs   # importing the module connects to the running app
 
-glyphs = application()
-doc = glyphs.openDocumentWithContentsOfURL_(NSURL.fileURLWithPath_("/path/to/font.glyphs"))
-f = doc.font()
+if Glyphs is None:
+    sys.exit("Glyphs is not running")
 
-for instance in f.instances():
-    if not instance.active():
-        continue
-    instance.generate()    # equivalent of the Export menu
+doc = Glyphs.openDocumentWithContentsOfFile_display_("/path/to/font.glyphs", False)
+font = doc.font()
+
+for instance in font.instances():
+    instance.generate_({
+        "ExportFormat": "TTF",
+        "Destination": NSURL.fileURLWithPath_(os.path.expanduser("~/Desktop/export/")),
+    })
     print("Exported:", instance.name())
+
+doc.close()
 ```
 
-Run this from a regular terminal — Glyphs.app must be open. Each `.generate()` call returns when Glyphs finishes the export.
+Run this from a regular terminal — Glyphs.app must be open. This follows `exportAllInstances()` in `testExternal.py`; the comment block in that function lists the option keys `generate_()` accepts. Each call returns when Glyphs finishes the export.
+
+`import Glyphs` connects on import and stores the proxy as `Glyphs` (it is `None` if the connection failed after 10 tries). Call `application(appName, port)` yourself only to reach a different port. `appName` is required; it is used only in the error message.
 
 ## Worked workflow — "Run an arbitrary Macro snippet inside Glyphs"
 
 ```python
-from Glyphs import application, RunScript
+from Glyphs import RunScript
 
-glyphs = application()
-result = RunScript("""
-Glyphs.fonts[0].familyName = "Renamed"
-Glyphs.fonts[0].save_(None)
+RunScript("""
+font = Glyphs.fonts[0]
+font.familyName = "Renamed"
+print(font.familyName)
 """)
-print(result)   # captured stdout from inside Glyphs
 ```
+
+`RunScript()` returns nothing. Whatever the code prints inside Glyphs, errors included, is printed in your terminal as it arrives; to keep it, redirect `sys.stdout` around the call. The code runs in the Macro environment, so the Python wrapper is available inside the string.
 
 `RunScript()` requires Glyphs 3.1+. For older versions, use `GSMacroViewController.runMacroString_()` — see `testExternal.py` for the version-checking pattern.
 
@@ -123,15 +133,17 @@ Each `:` in the Obj-C selector becomes `_` in Python. Trailing colon stays.
 
 ## Default Connection Port
 
-The default port is `com.GeorgSeifert.Glyphs3`. To connect to a specific build, pass a versioned port name like `com.GeorgSeifert.Glyphs3.3313` via `application(port=...)`.
+The default port is `com.GeorgSeifert.Glyphs3`. To connect to a specific build, pass a versioned port name: `application("Glyphs", "com.GeorgSeifert.Glyphs3.3313")`.
+
+**Glyphs 4.** The remote scripts on the `Glyphs4` branch of GlyphsSDK are unchanged from Glyphs 3 (last edited March 2025) and still default to `com.GeorgSeifert.Glyphs3`. A Glyphs 4.0 alpha binary contains that same port name, which suggests Glyphs 4 registers it too, but this skill has not verified a live connection to Glyphs 4. If the connection returns `None` with Glyphs 4 running, say so plainly instead of guessing another port name. With Glyphs 3 and Glyphs 4 both running, which app answers on the shared name is undefined; use a build-specific port.
 
 ## Common edge cases
 
-- **`NSConnection` returns `None`** → Glyphs.app is not running. Launch it (`open -a "Glyphs 3"`) and retry.
+- **`Glyphs` is `None`** (after "Could not find a JSTalk connection") → Glyphs.app is not running. Launch it (`open -a "Glyphs 3"` or `open -a "Glyphs 4"`) and retry.
 - **Port name mismatch** → Glyphs beta builds may publish under different port names; check `accessSpecificVersion.py` for the pattern.
 - **`AttributeError` on a Python-style call** → you forgot you're remote. Translate to Obj-C selector form.
 - **Proxy object outlives connection** → if the script disconnects, the proxy raises `NSDistantObjectInvalid` on next call. Keep the connection alive for the script's lifetime.
-- **`RunScript` returns empty string** → check the script for syntax errors; remote `RunScript` swallows traceback by default. Wrap the body in `try/except` and `print` to capture errors.
+- **`RunScript` prints nothing** → the code produced no output. Errors raised inside Glyphs are written to the same stream and appear in the terminal.
 - **PyObjC not installed** → `pip3 install pyobjc-framework-Cocoa` is required for the bridge.
 
 ## Cross-skill collaboration

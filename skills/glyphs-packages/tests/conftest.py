@@ -10,15 +10,19 @@ import pytest
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-# Default Repositories path
-_DEFAULT_REPOS_PATH = Path.home() / "Library/Application Support/Glyphs 3/Repositories"
+# Default Repositories locations (Glyphs 4 first, then Glyphs 3), as the scripts resolve them
+_REPOS_CANDIDATES = [
+    Path.home() / "Library/Application Support" / f"Glyphs {v}" / "Repositories"
+    for v in ("4", "3")
+]
+_DEFAULT_REPOS_PATH = next((p for p in _REPOS_CANDIDATES if p.is_dir()), _REPOS_CANDIDATES[0])
 
 
 @pytest.fixture
 def repositories_path():
     """Return the local Repositories path, skip if not present."""
     if not _DEFAULT_REPOS_PATH.exists():
-        pytest.skip("Glyphs 3 Repositories not available")
+        pytest.skip("Glyphs Repositories folder not available")
     return _DEFAULT_REPOS_PATH
 
 

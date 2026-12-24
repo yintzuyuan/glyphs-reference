@@ -11,7 +11,7 @@ Connects to a running Glyphs.app instance via `NSConnection`.
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `appName` | (required) | Application name (e.g., `"Glyphs"`) |
-| `port` | `"com.GeorgSeifert.Glyphs3"` | Registered port name. Override for specific build versions |
+| `port` | `"com.GeorgSeifert.Glyphs3"` | Registered port name. Override for specific build versions, e.g. `"com.GeorgSeifert.Glyphs3.3313"`. The Glyphs 4 branch of the SDK keeps this default |
 
 Returns the application proxy object, or `None` after 10 failed attempts (1s interval).
 
@@ -38,7 +38,7 @@ Create new Glyphs objects through the application proxy. All objects are created
 
 ### `RunScript(code)`
 
-Execute Python code inside Glyphs.app's Macro environment. Output is captured and printed locally via `GSStdOut`.
+Execute Python code inside Glyphs.app's Macro environment. Output and errors are printed locally via `GSStdOut`. Returns `None`.
 
 **Requires Glyphs 3.1+.** For older versions, use:
 ```python

@@ -21,27 +21,30 @@
 
 ## Search Paths
 
+`{APP}` is `/Applications/Glyphs 3.app` or `/Applications/Glyphs 4.app`. The scripts choose it from `GLYPHS_APP_PATH`, then `GLYPHS_VERSION`, then whichever is installed (Glyphs 4 first).
+
 ### Main Application
 ```
-/Applications/Glyphs 3.app/Contents/Resources/{LANG}.lproj/
+{APP}/Contents/Resources/{LANG}.lproj/
 ```
 
-### GlyphsCore Framework
+### Frameworks
 ```
-/Applications/Glyphs 3.app/Contents/Frameworks/GlyphsCore.framework/Versions/A/Resources/{LANG}.lproj/
+{APP}/Contents/Frameworks/GlyphsCore.framework/Versions/A/Resources/{LANG}.lproj/
+{APP}/Contents/Frameworks/GlyphsApp.framework/Versions/A/Resources/{LANG}.lproj/    # Glyphs 4 only
 ```
 
 ### Built-in Plugins
 ```
-/Applications/Glyphs 3.app/Contents/PlugIns/{PLUGIN}/Contents/Resources/{LANG}.lproj/
+{APP}/Contents/PlugIns/{PLUGIN}/Contents/Resources/{LANG}.lproj/
 ```
 
 ## Quick Commands
 
 ```bash
 # List available locales
-ls -1 "/Applications/Glyphs 3.app/Contents/Resources/" | grep lproj | sed 's/.lproj//'
+./scripts/translate-term.sh --list-locales
 
 # Check if locale exists
-ls "/Applications/Glyphs 3.app/Contents/Resources/zh-Hant.lproj/" 2>/dev/null && echo "exists"
+./scripts/translate-term.sh --list-locales | grep -x "zh-Hant" && echo "exists"
 ```

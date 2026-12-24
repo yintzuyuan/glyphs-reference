@@ -27,9 +27,11 @@
 
 ## 環境需求
 
-- 已安裝 [Claude Code](https://docs.claude.com/en/docs/claude-code)
+- 已安裝 [Claude Code](https://code.claude.com/docs)
 - macOS（Glyphs.app 開發工作流需要）
-- 選用：[`GlyphsSDK`](https://github.com/schriftgestalt/GlyphsSDK) — 作為 submodule 提供給 `glyphs-sdk-reference` 使用
+- Python 3.10 以上，指令為 `python3`
+- Glyphs 3 或 Glyphs 4。內附的參考資料以 Glyphs 4 為準，並標示哪些是 Glyphs 4 才有，Glyphs 3 使用者也能得到符合自己版本的答案。會讀取已安裝 app 的 skills（`glyphs-objc-headers`、`glyphs-localization`、`glyphs-packages`、`glyphs-vanilla-ui`、`glyphs-light-table`）優先使用 Glyphs 4，沒有才用 Glyphs 3；兩者都有安裝時，可設定 `GLYPHS_VERSION=3` 固定使用 Glyphs 3
+- [`GlyphsSDK`](https://github.com/schriftgestalt/GlyphsSDK)（`Glyphs4` 分支）— 已作為 submodule 內附；`glyphs-python-api`、`glyphs-sdk-reference`、`glyphs-file-format`、`glyphs-remote-scripts` 會讀取它
 
 ## 安裝方式
 
@@ -67,7 +69,7 @@ git submodule update --init --recursive
 - 該 MCP 已進入**維護模式**，**推薦遷移到本 plugin**
 - 相同資料，~98% 更低 token 用量（progressive disclosure 按需載入）
 - 遷移步驟：
-  1. 從 `claude_desktop_config.json` 中移除 `glyphs-info-mcp` 設定（或在你的環境中停用）
+  1. 移除 `glyphs-info-mcp` server：Claude Code 執行 `claude mcp remove glyphs-info-mcp`；Claude Desktop 則從 `claude_desktop_config.json` 刪除該項設定。若沒移除，兩者會同時載入，省不到 token
   2. 安裝本 plugin（見上方 Installation）
   3. Skills 會自動被發現，無需手動配置
 

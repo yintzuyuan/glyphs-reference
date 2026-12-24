@@ -2,10 +2,11 @@
 """Query GlyphsFileFormat spec definitions.
 
 Usage:
-    query_spec.py <name>                  # Query v3 definition (default)
-    query_spec.py <name> --version 2      # Query v2 definition
-    query_spec.py --list                  # List all definitions (v3)
-    query_spec.py --list --version 2      # List all definitions (v2)
+    query_spec.py <name>                  # Query v4 definition (default, Glyphs 4)
+    query_spec.py <name> --version 3      # Query v3 definition (Glyphs 3)
+    query_spec.py <name> --version 2      # Query v2 definition (Glyphs 1 & 2)
+    query_spec.py --list                  # List all definitions (v4)
+    query_spec.py --list --version 3      # List all definitions (v3)
 """
 
 import argparse
@@ -21,9 +22,9 @@ def main():
     parser.add_argument(
         "--version",
         type=int,
-        default=3,
-        choices=[2, 3],
-        help="Format version (default: 3)",
+        default=_format_utils.DEFAULT_VERSION,
+        choices=list(_format_utils.SUPPORTED_VERSIONS),
+        help="Format version: 2, 3, or 4 (default: 4)",
     )
     parser.add_argument(
         "--list", action="store_true", help="List all definitions"

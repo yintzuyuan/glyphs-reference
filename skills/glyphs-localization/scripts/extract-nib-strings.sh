@@ -1,5 +1,6 @@
 #!/bin/bash
-# NIB Strings Extractor - Extract and process strings from Glyphs 3 NIB files
+# NIB Strings Extractor - Extract and process strings from Glyphs NIB files
+# App selection: GLYPHS_APP_PATH > GLYPHS_VERSION (3 or 4) > Glyphs 4 > Glyphs 3.
 #
 # Usage: ./extract-nib-strings.sh [OPTIONS]
 #
@@ -72,14 +73,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Check Glyphs 3 installation
-if [ ! -d "/Applications/Glyphs 3.app" ]; then
-  echo "Error: Glyphs 3 not found at /Applications/Glyphs 3.app" >&2
-  exit 1
-fi
+# Locate the Glyphs installation
+source "$(dirname "${BASH_SOURCE[0]}")/_glyphs_app.sh"
+resolve_glyphs_app || exit 1
 
-BASE_LPROJ="/Applications/Glyphs 3.app/Contents/Resources/Base.lproj"
-RESOURCES_DIR="/Applications/Glyphs 3.app/Contents/Resources"
+BASE_LPROJ="$GLYPHS_APP/Contents/Resources/Base.lproj"
+RESOURCES_DIR="$GLYPHS_APP/Contents/Resources"
 
 if [ ! -d "$BASE_LPROJ" ]; then
   echo "Error: Base.lproj not found" >&2
@@ -102,7 +101,7 @@ case $FORMAT in
     ;;
   json)
     echo "{"
-    echo "  \"source\": \"Glyphs 3 NIB Files\","
+    echo "  \"source\": \"$GLYPHS_APP_NAME NIB Files\","
     echo "  \"base_path\": \"$BASE_LPROJ\","
     if [ -n "$COMPARE_LANG" ]; then
       echo "  \"comparison_language\": \"$COMPARE_LANG\","
@@ -112,7 +111,7 @@ case $FORMAT in
     ;;
   text)
     echo "=========================================="
-    echo "Glyphs 3 NIB Strings Extraction"
+    echo "$GLYPHS_APP_NAME NIB Strings Extraction"
     echo "=========================================="
     echo "Source: $BASE_LPROJ"
     if [ -n "$TERM" ]; then

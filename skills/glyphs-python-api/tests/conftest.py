@@ -23,20 +23,29 @@ def load_script(name: str):
 # Eagerly load all scripts in dependency order
 load_script("_sdk_utils")
 load_script("_parse_rst")
+load_script("_availability")
 load_script("read_class")
 load_script("search_api")
 
 # Skill root (glyphs-python-api/)
 SKILL_ROOT = Path(__file__).parent.parent
 
-# GlyphsSDK path relative to skill
-SDK_PATH = SKILL_ROOT.parent.parent.parent.parent / "GlyphsSDK"
+# GlyphsSDK path relative to skill.
+# Order: standalone repo layout first, then marketplace-embedded layout.
+_SDK_CANDIDATES = (
+    SKILL_ROOT.parent.parent / "GlyphsSDK",
+    SKILL_ROOT.parent.parent.parent.parent / "GlyphsSDK",
+)
+SDK_PATH = next(
+    (p for p in _SDK_CANDIDATES if (p / "ObjectWrapper").is_dir()),
+    _SDK_CANDIDATES[0],
+)
 
 
 @pytest.fixture
 def sdk_path():
     """Return the GlyphsSDK path, skip if not present."""
-    if not SDK_PATH.exists():
+    if not (SDK_PATH / "ObjectWrapper").is_dir():
         pytest.skip("GlyphsSDK submodule not available")
     return SDK_PATH
 

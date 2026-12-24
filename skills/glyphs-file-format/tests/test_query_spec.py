@@ -30,7 +30,7 @@ class TestQuerySpecQuery:
 
         env = os.environ.copy()
         env["GLYPHS_SDK_PATH"] = str(env_sdk_path)
-        result = run_query_spec("anchor", env_override=env)
+        result = run_query_spec("anchor", "--version", "3", env_override=env)
         assert result.returncode == 0
         data = json.loads(result.stdout)
         assert data["name"] == "anchor"
@@ -79,7 +79,7 @@ class TestQuerySpecList:
 
         env = os.environ.copy()
         env["GLYPHS_SDK_PATH"] = str(env_sdk_path)
-        result = run_query_spec("--list", env_override=env)
+        result = run_query_spec("--list", "--version", "3", env_override=env)
         assert result.returncode == 0
         data = json.loads(result.stdout)
         assert data["version"] == 3
@@ -98,6 +98,40 @@ class TestQuerySpecList:
         data = json.loads(result.stdout)
         assert data["version"] == 2
         assert len(data["definitions"]) > 10
+
+
+class TestQuerySpecV4:
+    """Test format version 4 (Glyphs 4)."""
+
+    def test_list_v4(self, env_sdk_path, spec_v4_path):
+        import os
+
+        env = os.environ.copy()
+        env["GLYPHS_SDK_PATH"] = str(env_sdk_path)
+        result = run_query_spec("--list", "--version", "4", env_override=env)
+        assert result.returncode == 0
+        data = json.loads(result.stdout)
+        assert data["version"] == 4
+        assert len(data["definitions"]) > 20
+
+    def test_default_version_is_4(self, env_sdk_path, spec_v4_path):
+        import os
+
+        env = os.environ.copy()
+        env["GLYPHS_SDK_PATH"] = str(env_sdk_path)
+        result = run_query_spec("--list", env_override=env)
+        assert result.returncode == 0
+        assert json.loads(result.stdout)["version"] == 4
+
+    def test_query_v4_only_definition(self, env_sdk_path, spec_v4_path):
+        import os
+
+        env = os.environ.copy()
+        env["GLYPHS_SDK_PATH"] = str(env_sdk_path)
+        result = run_query_spec("kerningContext", "--version", "4", env_override=env)
+        assert result.returncode == 0
+        data = json.loads(result.stdout)
+        assert "kerningContext" in data["definition"]
 
 
 class TestQuerySpecEdgeCases:

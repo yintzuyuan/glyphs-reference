@@ -16,11 +16,23 @@ import _registry_utils
 
 
 def _default_repos_path() -> Path:
-    """Resolve the Repositories path from env or default location."""
+    """Resolve the Repositories path.
+
+    Order: GLYPHS_REPOSITORIES_PATH > the Glyphs 4 folder > the Glyphs 3 folder.
+    GLYPHS_VERSION (3 or 4) pins one version. When nothing exists, the first
+    candidate is returned so callers report a concrete missing path.
+    """
     env = os.environ.get("GLYPHS_REPOSITORIES_PATH")
     if env:
         return Path(env)
-    return Path.home() / "Library/Application Support/Glyphs 3/Repositories"
+    version = os.environ.get("GLYPHS_VERSION")
+    versions = [version] if version else ["4", "3"]
+    base = Path.home() / "Library" / "Application Support"
+    candidates = [base / f"Glyphs {v}" / "Repositories" for v in versions]
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    return candidates[0]
 
 
 def read_info_plist(plist_path: Path) -> dict:

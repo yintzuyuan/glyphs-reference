@@ -10,9 +10,13 @@ import pytest
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-# Default Vanilla path inside Glyphs 3
-_DEFAULT_VANILLA_PATH = (
-    Path.home() / "Library/Application Support/Glyphs 3/Repositories/vanilla/Lib/vanilla"
+# Default Vanilla locations (Glyphs 4 first, then Glyphs 3), as the scripts resolve them
+_VANILLA_CANDIDATES = [
+    Path.home() / "Library/Application Support" / f"Glyphs {v}" / "Repositories/vanilla/Lib/vanilla"
+    for v in ("4", "3")
+]
+_DEFAULT_VANILLA_PATH = next(
+    (p for p in _VANILLA_CANDIDATES if p.is_dir()), _VANILLA_CANDIDATES[0]
 )
 
 

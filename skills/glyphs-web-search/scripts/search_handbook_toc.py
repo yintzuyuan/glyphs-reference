@@ -2,11 +2,11 @@
 """Search Glyphs Handbook chapter structure (TOC navigation).
 
 Usage:
-    python search_handbook_toc.py <query> [--limit N]
+    python3 search_handbook_toc.py <query> [--limit N]
 
 Examples:
-    python search_handbook_toc.py "kerning"
-    python search_handbook_toc.py "variable font" --limit 10
+    python3 search_handbook_toc.py "kerning"
+    python3 search_handbook_toc.py "variable font" --limit 10
 
 Output:
     Matching chapter/section titles from the handbook navigation (460+ sections).

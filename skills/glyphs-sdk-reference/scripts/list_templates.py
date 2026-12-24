@@ -96,6 +96,9 @@ def _scan_samples() -> list[dict]:
             readmes = list(subdir.glob("*.md")) + list(subdir.glob("readme.*"))
             if readmes:
                 path = str(readmes[0].relative_to(samples_dir))
+            else:
+                # Asset-only directory (e.g., images/ used by a Markdown guide)
+                continue
 
         entry = {
             "name": name,

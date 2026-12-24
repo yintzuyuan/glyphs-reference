@@ -44,7 +44,7 @@ skills/<skill-name>/tests/
   test_*.py
 ```
 
-Run with `pytest skills/<skill-name>/tests/` from repo root.
+Run with `pytest skills/<skill-name>/tests/` from repo root. Tests marked `slow` (currently the translation-cache rebuild in `glyphs-localization`, about 4.5 minutes) are skipped by default; run them with `pytest skills/glyphs-localization/tests/ -m slow`.
 
 For `glyphs-sdk-reference` tests, ensure `GlyphsSDK` submodule is initialized.
 

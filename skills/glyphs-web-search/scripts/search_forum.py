@@ -2,11 +2,11 @@
 """Search Glyphs forum discussions.
 
 Usage:
-    python search_forum.py <query> [--limit N]
+    python3 search_forum.py <query> [--limit N]
 
 Examples:
-    python search_forum.py "variable font"
-    python search_forum.py "kerning groups" --limit 10
+    python3 search_forum.py "variable font"
+    python3 search_forum.py "kerning groups" --limit 10
 
 Output:
     Lightweight list of discussions (~2KB) with title, URL, reply count.

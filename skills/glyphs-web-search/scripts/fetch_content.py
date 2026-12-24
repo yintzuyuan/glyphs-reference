@@ -2,15 +2,15 @@
 """Fetch URL content with chunked loading support.
 
 Usage:
-    python fetch_content.py <url>                     # First 3000 chars
-    python fetch_content.py <url> --offset 3000      # Continue from offset
-    python fetch_content.py <url> --limit 5000       # Custom chunk size
-    python fetch_content.py <url> --full             # Full content (use sparingly)
+    python3 fetch_content.py <url>                     # First 3000 chars
+    python3 fetch_content.py <url> --offset 3000      # Continue from offset
+    python3 fetch_content.py <url> --limit 5000       # Custom chunk size
+    python3 fetch_content.py <url> --full             # Full content (use sparingly)
 
 Examples:
-    python fetch_content.py "https://forum.glyphsapp.com/t/topic/12345"
-    python fetch_content.py "https://glyphsapp.com/learn/kerning"
-    python fetch_content.py "https://glyphsapp.com/news/glyphs-3-3-released" --full
+    python3 fetch_content.py "https://forum.glyphsapp.com/t/topic/12345"
+    python3 fetch_content.py "https://glyphsapp.com/learn/kerning"
+    python3 fetch_content.py "https://glyphsapp.com/news/glyphs-3-3-released" --full
 
 Output:
     Content chunk with pagination info.
@@ -77,13 +77,13 @@ This page has a specialized search script for efficient querying.
 
 ```bash
 # Search parameters by keyword
-python scripts/{script_name} "keyword"
+python3 scripts/{script_name} "keyword"
 
 # Search with descriptions
-python scripts/{script_name} "keyword" --detail
+python3 scripts/{script_name} "keyword" --detail
 
 # Get specific parameter details
-python scripts/fetch_custom_parameter.py "parameterName"
+python3 scripts/fetch_custom_parameter.py "parameterName"
 ```
 
 ### Why?
@@ -121,13 +121,13 @@ Using `--full` on this page may overflow context.
 
 1. **Use chunked loading** (default behavior):
    ```bash
-   python scripts/fetch_content.py "{url}"
-   python scripts/fetch_content.py "{url}" --offset 3000
+   python3 scripts/fetch_content.py "{url}"
+   python3 scripts/fetch_content.py "{url}" --offset 3000
    ```
 
 2. **Or force full load** (use with caution):
    ```bash
-   python scripts/fetch_content.py "{url}" --full --force
+   python3 scripts/fetch_content.py "{url}" --full --force
    ```
 
 ---

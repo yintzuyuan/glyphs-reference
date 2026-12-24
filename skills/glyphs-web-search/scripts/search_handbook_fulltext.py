@@ -2,11 +2,11 @@
 """Search Glyphs Handbook page content (fulltext search).
 
 Usage:
-    python search_handbook_fulltext.py <query> [--limit N]
+    python3 search_handbook_fulltext.py <query> [--limit N]
 
 Examples:
-    python search_handbook_fulltext.py "add component"
-    python search_handbook_fulltext.py "how to create anchors" --limit 5
+    python3 search_handbook_fulltext.py "add component"
+    python3 search_handbook_fulltext.py "how to create anchors" --limit 5
 
 Output:
     Pages containing the search terms with context snippets.

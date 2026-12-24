@@ -2,12 +2,12 @@
 """Search Glyphs official news and release announcements.
 
 Usage:
-    python search_news.py <query> [--limit N]
+    python3 search_news.py <query> [--limit N]
 
 Examples:
-    python search_news.py "released"
-    python search_news.py "glyphs 3.3"
-    python search_news.py "plugin" --limit 10
+    python3 search_news.py "released"
+    python3 search_news.py "glyphs 3.3"
+    python3 search_news.py "plugin" --limit 10
 
 Output:
     Lightweight list of news posts (~2KB) with title, URL, and type.

@@ -107,6 +107,12 @@ class TestSampleDetails:
         assert "Document exported" in names
         assert "Plugin Preferences" in names
 
+    def test_asset_directories_are_not_samples(self, env_sdk_path):
+        """Every sample points at a file; asset-only folders are skipped."""
+        result = list_templates.list_by_type("sample")
+        assert all(s["path"] for s in result)
+        assert "images" not in {s["name"] for s in result}
+
     def test_bundle_samples_have_plugin_type(self, env_sdk_path):
         """Samples with plugin bundles should identify plugin type."""
         result = list_templates.list_all()
