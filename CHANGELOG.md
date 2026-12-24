@@ -5,10 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-24
 
 ### Added
 
+- `.claude-plugin/marketplace.json` — the repository can be added as a Claude Code plugin marketplace (`/plugin marketplace add yintzuyuan/glyphs-reference`). Merged in June 2026 and not recorded here at the time.
 - `skills/glyphs-file-format` — file format version 4 (Glyphs 4): `query_spec.py --version 4`, the `glyphs-4` / `glyphs-autosave-4` / `fontinfo-4` / `fontinfo-autosave-4` schemas in `query_schema.py`, a v3 → v4 comparison in `SKILL.md`, and a rebuilt type index (49 definitions) in `references/format-overview.md`.
 - `skills/glyphs-python-api` — Glyphs 3 / Glyphs 4 availability. Every class, member, function, and constant reports `availability` (`glyphs3+4` or `glyphs4-only`). `--glyphs-version 3` on `search_api.py` and `read_class.py` leaves out Glyphs 4-only symbols and refuses them when asked for by name. `search_api.py --glyphs3-diff` lists every difference. Class output lists `glyphs3_only_members` for symbols Glyphs 4 dropped.
 - `skills/glyphs-python-api/references/glyphs3-api-baseline.json` — symbol names of the Glyphs 3 API (GlyphsSDK `Glyphs3` branch at `9dde7c5`), with `scripts/build_glyphs3_baseline.py` to regenerate it.
