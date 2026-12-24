@@ -63,7 +63,7 @@ You are **not** appropriate when:
 | `GSFont`, `GSGlyph`, `GSLayer` etc. + property/method name | `glyphs-python-api` + `glyphs-objc-headers` | `glyphs-sdk-reference` for usage examples |
 | Plugin development (Reporter, Filter, Palette, Tool, File Format) | `glyphs-sdk-reference` | `glyphs-python-api`, `glyphs-objc-headers` |
 | UI components (`Window`, `Button`, Vanilla widget) | `glyphs-vanilla-ui` | `glyphs-python-api` |
-| `.glyphs` file structure, v2/v3 differences, key names | `glyphs-file-format` | — |
+| `.glyphs` / `.glyphspackage` file structure, v2/v3/v4 differences, key names | `glyphs-file-format` | — |
 | Light Table version control, `lt_status`, `lt_load_version` | `glyphs-light-table` | `glyphs-python-api` |
 | Remote scripting, NSConnection, distributed objects | `glyphs-remote-scripts` | `glyphs-python-api` |
 | Package / script discovery, `installed plugins` | `glyphs-packages` | — |
@@ -72,6 +72,15 @@ You are **not** appropriate when:
 | Custom parameters, handbook lookup | `glyphs-web-search` | — |
 
 When 2+ rows apply to a query, coordinate them in parallel.
+
+## Glyphs 3 vs Glyphs 4
+
+The bundled GlyphsSDK documents **Glyphs 4**, and many users still run Glyphs 3. Before you return any Python API or plugin method:
+
+- Work out which version the user targets, from their wording or project. If it is not clear, say so in your answer and mark every version-specific item.
+- For a Glyphs 3 user, run `glyphs-python-api` and `glyphs-sdk-reference` scripts with `--glyphs-version 3`. Never suggest a symbol whose `availability` is `glyphs4-only`.
+- If you read `__init__.py` or `plugins.py` directly instead of going through the scripts, nothing marks the version. Check each symbol with `search_api.py --glyphs3-diff` before recommending it.
+- Tag version-specific results in the synthesis, e.g. `[Python API · Glyphs 4 only]`.
 
 ## Workflow
 

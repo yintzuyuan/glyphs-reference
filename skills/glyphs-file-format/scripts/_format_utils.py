@@ -10,11 +10,21 @@ import re
 import sys
 from pathlib import Path
 
-# Relative path from scripts/ to GlyphsSDK
-_RELATIVE_SDK_PATH = Path(__file__).parent.parent.parent.parent.parent.parent / "GlyphsSDK"
+# Candidate relative paths from scripts/ to GlyphsSDK.
+# Order: standalone repo layout first, then marketplace-embedded layout.
+_SCRIPTS_DIR = Path(__file__).parent
+_STANDALONE_SDK_PATH = _SCRIPTS_DIR.parent.parent.parent / "GlyphsSDK"
+_MARKETPLACE_SDK_PATH = _SCRIPTS_DIR.parent.parent.parent.parent.parent / "GlyphsSDK"
 
-# Version tag mapping: format version -> anchor tag version
-_VERSION_TAG = {2: "1", 3: "3"}
+# Supported format versions (Glyphs 2 writes v2, Glyphs 3 writes v3, Glyphs 4 writes v4)
+SUPPORTED_VERSIONS = (2, 3, 4)
+
+# Default format version: the one written by the current Glyphs release (Glyphs 4)
+DEFAULT_VERSION = 4
+
+# Version tag mapping: format version -> anchor tag version.
+# The v2 spec uses "1" in its anchors and schema names (glyphs-1).
+_VERSION_TAG = {2: "1", 3: "3", 4: "4"}
 
 
 def get_sdk_path() -> Path:
@@ -26,8 +36,9 @@ def get_sdk_path() -> Path:
             raise FileNotFoundError(f"GlyphsSDK not found at: {path}")
         return path
 
-    if _RELATIVE_SDK_PATH.is_dir():
-        return _RELATIVE_SDK_PATH
+    for candidate in (_STANDALONE_SDK_PATH, _MARKETPLACE_SDK_PATH):
+        if candidate.is_dir():
+            return candidate
 
     raise FileNotFoundError(
         "GlyphsSDK not found. Set GLYPHS_SDK_PATH or ensure the submodule is cloned."
@@ -88,12 +99,14 @@ def extract_definition(spec_text: str, name: str, *, version: int) -> str | None
 
 
 def list_definitions(spec_text: str, *, version: int) -> list[dict]:
-    """List all definitions in the spec, returning [{name, gs_class}]."""
+    """List all definitions in the spec, returning [{name, gs_class}].
+
+    A definition is a top-level list item carrying a `spec-glyphs-{tag}-{name}`
+    anchor. The anchor may sit before the `<code>` element (older spec files)
+    or after it (current spec files); both are accepted.
+    """
     tag = _VERSION_TAG.get(version, str(version))
-    pattern = re.compile(
-        rf'<a name="spec-glyphs-{tag}-([^"]+)">'
-        r"</a>.*?<strong>([^<]+)</strong>"
-    )
+    pattern = re.compile(rf'<a name="spec-glyphs-{tag}-([^"]+)">')
     gs_class_pattern = re.compile(r"\(`(GS\w+)`\)")
 
     results = []

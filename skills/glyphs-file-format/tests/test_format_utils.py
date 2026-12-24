@@ -27,7 +27,10 @@ class TestGetSdkPath:
     def test_no_sdk_raises(self, monkeypatch, tmp_path):
         monkeypatch.delenv("GLYPHS_SDK_PATH", raising=False)
         monkeypatch.setattr(
-            _format_utils, "_RELATIVE_SDK_PATH", tmp_path / "nonexistent"
+            _format_utils, "_STANDALONE_SDK_PATH", tmp_path / "nonexistent"
+        )
+        monkeypatch.setattr(
+            _format_utils, "_MARKETPLACE_SDK_PATH", tmp_path / "nonexistent2"
         )
         with pytest.raises(FileNotFoundError, match="GlyphsSDK not found"):
             _format_utils.get_sdk_path()
@@ -156,6 +159,34 @@ class TestListDefinitions:
         result = _format_utils.list_definitions(spec, version=3)
         assert len(result) == 1
         assert result[0]["gs_class"] is None
+
+    def test_list_current_layout(self, sample_spec_v4):
+        """Anchor placed after <code> (current upstream layout) is recognized."""
+        result = _format_utils.list_definitions(sample_spec_v4, version=4)
+        assert [d["name"] for d in result] == ["anchor", "kerningContext", "pos"]
+        assert result[0]["gs_class"] == "GSAnchor"
+        assert result[1]["gs_class"] is None
+
+    def test_extract_current_layout(self, sample_spec_v4):
+        result = _format_utils.extract_definition(
+            sample_spec_v4, "kerningContext", version=4
+        )
+        assert result is not None
+        assert "dependencies" in result
+        assert "spec-glyphs-4-pos" not in result
+
+    def test_link_to_definition_is_not_a_definition(self, sample_spec_v4):
+        """A `#spec-glyphs-4-pos` link inside a property must not end extraction."""
+        result = _format_utils.extract_definition(sample_spec_v4, "anchor", version=4)
+        assert "The position." in result
+
+    def test_real_v4_spec(self, spec_v4_path):
+        text = spec_v4_path.read_text()
+        result = _format_utils.list_definitions(text, version=4)
+        assert len(result) > 20
+        names = [d["name"] for d in result]
+        assert "kerningContext" in names
+        assert "shapeGroup" in names
 
     def test_real_v3_spec(self, spec_v3_path):
         text = spec_v3_path.read_text()

@@ -237,3 +237,29 @@ class TestCLI:
         assert result.returncode == 0
         data = json.loads(result.stdout)
         assert data["name"] == "drawForegroundForLayer_options_"
+
+
+class TestGlyphsVersionAvailability:
+    """The bundled SDK is the Glyphs 4 branch; Glyphs 3 users must not get Glyphs 4-only methods."""
+
+    def test_every_method_has_availability(self, env_sdk_path):
+        for cls in search_methods.parse_plugin_classes():
+            assert all("availability" in m for m in cls["methods"])
+
+    def test_glyphs_3_view_matches_baseline(self, env_sdk_path):
+        baseline = search_methods._load_baseline()
+        assert baseline is not None
+        for cls in search_methods.parse_plugin_classes(glyphs_version=3):
+            for method in cls["methods"]:
+                assert method["name"] in baseline[cls["name"]], (cls["name"], method["name"])
+
+    def test_glyphs4_only_method_hidden_for_glyphs_3(self, env_sdk_path):
+        everything = search_methods.parse_plugin_classes()
+        only4 = [
+            m["name"] for c in everything for m in c["methods"]
+            if m["availability"] == "glyphs4-only"
+        ]
+        if not only4:
+            pytest.skip("SDK checkout has no Glyphs 4-only plugin methods")
+        assert search_methods.identify_method(only4[0]) is not None
+        assert search_methods.identify_method(only4[0], glyphs_version=3) is None

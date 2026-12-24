@@ -2,10 +2,11 @@
 """Query GlyphsFileFormat JSON Schema definitions.
 
 Usage:
-    query_schema.py <name>                        # Query glyphs-3 schema
+    query_schema.py <name>                        # Query glyphs-4 schema (default)
+    query_schema.py <name> --schema glyphs-3      # Query v3 schema
     query_schema.py <name> --schema glyphs-1      # Query v2 schema
     query_schema.py --list                         # List all $defs
-    query_schema.py --list --schema fontinfo-3     # List fontinfo $defs
+    query_schema.py --list --schema fontinfo-4     # List fontinfo $defs
 """
 
 import argparse
@@ -13,13 +14,19 @@ import json
 
 import _format_utils
 
+DEFAULT_SCHEMA = "glyphs-4"
+
 AVAILABLE_SCHEMAS = [
     "glyphs-1",
     "glyphs-3",
+    "glyphs-4",
     "glyphs-autosave-1",
     "glyphs-autosave-3",
+    "glyphs-autosave-4",
     "fontinfo-3",
+    "fontinfo-4",
     "fontinfo-autosave-3",
+    "fontinfo-autosave-4",
 ]
 
 
@@ -30,8 +37,8 @@ def main():
     parser.add_argument("name", nargs="?", help="Definition name (e.g., anchor, glyph)")
     parser.add_argument(
         "--schema",
-        default="glyphs-3",
-        help=f"Schema name (default: glyphs-3). Available: {', '.join(AVAILABLE_SCHEMAS)}",
+        default=DEFAULT_SCHEMA,
+        help=f"Schema name (default: {DEFAULT_SCHEMA}). Available: {', '.join(AVAILABLE_SCHEMAS)}",
     )
     parser.add_argument(
         "--list", action="store_true", help="List all $defs keys"

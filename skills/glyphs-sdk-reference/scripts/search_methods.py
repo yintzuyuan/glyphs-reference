@@ -4,12 +4,61 @@ Extracts plugin base classes and their methods with type classification:
 - protocol: ObjC selector methods (name ends with _), no @objc.python_method
 - python_helper: has @objc.python_method decorator
 - python_wrapped: regular Python method overrides
+
+The bundled SDK tracks the Glyphs 4 branch. Each method carries an
+"availability" field ("glyphs3+4" or "glyphs4-only"), decided by comparing
+against method names from the Glyphs3 branch
+(`references/glyphs3-plugin-baseline.json`). Pass --glyphs-version 3 to leave
+out methods Glyphs 3 does not have. Regenerate the baseline with:
+
+    GLYPHS_SDK_PATH=<Glyphs3 checkout> search_methods.py --write-glyphs3-baseline
 """
 
 import argparse
 import ast
+import json
+from functools import lru_cache
+from pathlib import Path
 
 import _sdk_utils
+
+BASELINE_PATH = Path(__file__).parent.parent / "references" / "glyphs3-plugin-baseline.json"
+
+BOTH = "glyphs3+4"
+GLYPHS4_ONLY = "glyphs4-only"
+
+
+@lru_cache(maxsize=1)
+def _load_baseline() -> dict | None:
+    """Method names per plugin class in Glyphs 3, or None if unavailable."""
+    try:
+        return json.loads(BASELINE_PATH.read_text(encoding="utf-8"))["classes"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def _annotate(classes: list[dict], glyphs_version: int | None) -> list[dict]:
+    """Add availability to every method; drop Glyphs 4-only ones for Glyphs 3."""
+    baseline = _load_baseline()
+    if baseline is None:
+        for cls in classes:
+            for method in cls["methods"]:
+                method["availability"] = "unknown"
+        return classes
+
+    for cls in classes:
+        known = set(baseline.get(cls["name"], []))
+        kept = []
+        for method in cls["methods"]:
+            method["availability"] = BOTH if method["name"] in known else GLYPHS4_ONLY
+            if glyphs_version == 3 and method["availability"] == GLYPHS4_ONLY:
+                continue
+            kept.append(method)
+        removed = sorted(known - {m["name"] for m in cls["methods"]})
+        cls["methods"] = kept
+        if removed:
+            cls["glyphs3_only_methods"] = removed
+    return classes
 
 
 def _has_python_method_decorator(node: ast.FunctionDef) -> bool:
@@ -85,7 +134,7 @@ def _find_injected_methods(tree: ast.Module) -> dict[str, list[dict]]:
     return injected
 
 
-def parse_plugin_classes() -> list[dict]:
+def parse_plugin_classes(glyphs_version: int | None = None) -> list[dict]:
     """Parse plugins.py and extract all plugin base classes with methods."""
     source = _sdk_utils.get_plugins_py_path().read_text(encoding="utf-8")
     tree = ast.parse(source)
@@ -130,14 +179,14 @@ def parse_plugin_classes() -> list[dict]:
 
     # Sort by line number
     classes.sort(key=lambda c: c["line"])
-    return classes
+    return _annotate(classes, glyphs_version)
 
 
-def search_methods(query: str) -> list[dict]:
+def search_methods(query: str, glyphs_version: int | None = None) -> list[dict]:
     """Search methods across all plugin classes by name substring."""
     query_lower = query.lower()
     results = []
-    for cls in parse_plugin_classes():
+    for cls in parse_plugin_classes(glyphs_version):
         for method in cls["methods"]:
             if query_lower in method["name"].lower():
                 results.append({
@@ -147,22 +196,40 @@ def search_methods(query: str) -> list[dict]:
     return results
 
 
-def identify_method(method_name: str) -> dict | None:
+def identify_method(method_name: str, glyphs_version: int | None = None) -> dict | None:
     """Identify a specific method by exact name, return first match."""
-    for cls in parse_plugin_classes():
+    for cls in parse_plugin_classes(glyphs_version):
         for method in cls["methods"]:
             if method["name"] == method_name:
                 return {"class": cls["name"], **method}
     return None
 
 
-def get_plugin_methods(plugin_type: str) -> dict | None:
+def get_plugin_methods(plugin_type: str, glyphs_version: int | None = None) -> dict | None:
     """Get methods for a specific plugin type (case-insensitive partial match)."""
     plugin_lower = plugin_type.lower()
-    for cls in parse_plugin_classes():
+    for cls in parse_plugin_classes(glyphs_version):
         if plugin_lower in cls["name"].lower():
             return cls
     return None
+
+
+def _write_baseline():
+    """Write method names of the SDK at GLYPHS_SDK_PATH as the Glyphs 3 baseline."""
+    source = _sdk_utils.get_plugins_py_path()
+    _load_baseline.cache_clear()
+    classes = parse_plugin_classes()
+    data = {
+        "source": {
+            "repository": "https://github.com/schriftgestalt/GlyphsSDK",
+            "branch": "Glyphs3",
+            "file": "ObjectWrapper/GlyphsApp/plugins.py",
+        },
+        "classes": {c["name"]: sorted(m["name"] for m in c["methods"]) for c in classes},
+    }
+    BASELINE_PATH.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    _load_baseline.cache_clear()
+    print(f"Wrote {BASELINE_PATH} from {source}")
 
 
 def main():
@@ -171,24 +238,38 @@ def main():
     group.add_argument("--plugin", help="List methods for a plugin type (e.g. reporter)")
     group.add_argument("--search", help="Search methods by name substring")
     group.add_argument("--method", help="Identify a specific method by exact name")
+    group.add_argument(
+        "--write-glyphs3-baseline", action="store_true",
+        help="Maintainer: write the Glyphs 3 baseline from the SDK at GLYPHS_SDK_PATH",
+    )
+    parser.add_argument(
+        "--glyphs-version", type=int, choices=[3, 4],
+        help="Glyphs version the user works with; 3 leaves out Glyphs 4-only methods",
+    )
     args = parser.parse_args()
+    version = args.glyphs_version
 
-    if args.plugin:
-        result = get_plugin_methods(args.plugin)
+    if args.write_glyphs3_baseline:
+        _write_baseline()
+    elif args.plugin:
+        result = get_plugin_methods(args.plugin, version)
         if result is None:
             _sdk_utils.output_error(f"Plugin type not found: {args.plugin}")
         _sdk_utils.output_json(result)
     elif args.search:
-        results = search_methods(args.search)
+        results = search_methods(args.search, version)
         _sdk_utils.output_json(results)
     elif args.method:
-        result = identify_method(args.method)
+        result = identify_method(args.method, version)
         if result is None:
-            _sdk_utils.output_error(f"Method not found: {args.method}")
+            hint = ""
+            if version == 3 and identify_method(args.method) is not None:
+                hint = " (it exists in Glyphs 4 only)"
+            _sdk_utils.output_error(f"Method not found: {args.method}{hint}")
         _sdk_utils.output_json(result)
     else:
         # List all classes (summary)
-        _sdk_utils.output_json(parse_plugin_classes())
+        _sdk_utils.output_json(parse_plugin_classes(version))
 
 
 if __name__ == "__main__":

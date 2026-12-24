@@ -7,13 +7,23 @@ Usage:
     read_class.py GSFont --summary         # Names only
     read_class.py GSFont --relationships   # Cross-references
     read_class.py --function divideCurve   # Standalone function
+
+Every class, member, and function carries an "availability" field:
+"glyphs3+4" or "glyphs4-only". Add --glyphs-version 3 to leave out what
+Glyphs 3 does not have; asking for a Glyphs 4-only symbol then returns an error.
 """
 
 import argparse
 from pathlib import Path
 
+import _availability
 import _sdk_utils
 import _parse_rst
+
+_GLYPHS3_ONLY_NOTE = (
+    "Exists in Glyphs 3 but not in the Glyphs 4 API. Not documented in the bundled "
+    "SDK; see the Glyphs3 branch of GlyphsSDK for details."
+)
 
 
 def _find_class(name: str, classes: list[dict]) -> dict | None:
@@ -25,13 +35,53 @@ def _find_class(name: str, classes: list[dict]) -> dict | None:
     return None
 
 
-def read_class_info(name: str, rst_path: Path) -> dict | None:
+def _annotate_class(cls: dict, glyphs_version: int | None) -> dict:
+    """Add availability to a class and its members; drop Glyphs 4-only members for Glyphs 3."""
+    name = cls["name"]
+
+    def members(items):
+        result = []
+        for item in items:
+            availability = _availability.member_availability(name, item["name"])
+            if _availability.allowed(availability, glyphs_version):
+                result.append({**item, "availability": availability})
+        return result
+
+    current = {m["name"] for m in cls["properties"]} | {m["name"] for m in cls["methods"]}
+    annotated = {
+        **cls,
+        "availability": _availability.class_availability(name),
+        "properties": members(cls["properties"]),
+        "methods": members(cls["methods"]),
+    }
+    removed = _availability.removed_members(name, current)
+    if removed:
+        annotated["glyphs3_only_members"] = removed
+        annotated["glyphs3_only_note"] = _GLYPHS3_ONLY_NOTE
+    return annotated
+
+
+def _glyphs4_only_error(what: str) -> dict:
+    return {
+        "error": f"{what} is Glyphs 4-only and not available in Glyphs 3.",
+        "availability": _availability.GLYPHS4_ONLY,
+    }
+
+
+def read_class_info(name: str, rst_path: Path, glyphs_version: int | None = None) -> dict | None:
     """Read full class details including all properties and methods."""
     classes = _parse_rst.parse_classes(rst_path)
-    return _find_class(name, classes)
+    cls = _find_class(name, classes)
+    if cls is None:
+        return None
+    if not _availability.allowed(_availability.class_availability(cls["name"]), glyphs_version):
+        return _glyphs4_only_error(cls["name"])
+    return _annotate_class(cls, glyphs_version)
 
 
-def read_member(class_name: str, member_name: str, rst_path: Path) -> dict | None:
+def read_member(
+    class_name: str, member_name: str, rst_path: Path, glyphs_version: int | None = None
+) -> dict | None:
     """Read a specific property or method from a class."""
     classes = _parse_rst.parse_classes(rst_path)
     cls = _find_class(class_name, classes)
@@ -39,27 +89,57 @@ def read_member(class_name: str, member_name: str, rst_path: Path) -> dict | Non
         return None
 
     member_lower = member_name.lower()
+    found = None
     for prop in cls["properties"]:
         if prop["name"].lower() == member_lower:
-            return {**prop, "member_type": "property", "class": cls["name"]}
-    for method in cls["methods"]:
-        if method["name"].lower() == member_lower:
-            return {**method, "member_type": "method", "class": cls["name"]}
-    return None
+            found = {**prop, "member_type": "property", "class": cls["name"]}
+            break
+    if found is None:
+        for method in cls["methods"]:
+            if method["name"].lower() == member_lower:
+                found = {**method, "member_type": "method", "class": cls["name"]}
+                break
 
-
-def read_class_summary(name: str, rst_path: Path) -> dict | None:
-    """Read class summary (property/method names only)."""
-    classes = _parse_rst.parse_classes(rst_path)
-    cls = _find_class(name, classes)
-    if cls is None:
+    if found is None:
+        current = {m["name"] for m in cls["properties"]} | {m["name"] for m in cls["methods"]}
+        for removed in _availability.removed_members(cls["name"], current):
+            if removed.lower() == member_lower:
+                return {
+                    "name": removed,
+                    "class": cls["name"],
+                    "availability": "glyphs3-only",
+                    "note": _GLYPHS3_ONLY_NOTE,
+                }
         return None
-    return {
-        "name": cls["name"],
-        "description": cls["description"],
-        "properties": [p["name"] for p in cls["properties"]],
-        "methods": [m["name"] for m in cls["methods"]],
+
+    availability = _availability.member_availability(cls["name"], found["name"])
+    if not _availability.allowed(availability, glyphs_version):
+        return _glyphs4_only_error(f"{cls['name']}.{found['name']}")
+    return {**found, "availability": availability}
+
+
+def read_class_summary(name: str, rst_path: Path, glyphs_version: int | None = None) -> dict | None:
+    """Read class summary (property/method names only)."""
+    info = read_class_info(name, rst_path, glyphs_version)
+    if info is None or "error" in info:
+        return info
+    summary = {
+        "name": info["name"],
+        "description": info["description"],
+        "availability": info["availability"],
+        "properties": [p["name"] for p in info["properties"]],
+        "methods": [m["name"] for m in info["methods"]],
     }
+    glyphs4_only = sorted(
+        m["name"] for m in info["properties"] + info["methods"]
+        if m["availability"] == _availability.GLYPHS4_ONLY
+    )
+    if glyphs4_only:
+        summary["glyphs4_only_members"] = glyphs4_only
+    for key in ("glyphs3_only_members", "glyphs3_only_note", "deprecated"):
+        if key in info:
+            summary[key] = info[key]
+    return summary
 
 
 def read_relationships(name: str, rst_path: Path) -> dict | None:
@@ -87,14 +167,44 @@ def read_relationships(name: str, rst_path: Path) -> dict | None:
     }
 
 
-def read_function(name: str, rst_path: Path) -> dict | None:
+def read_function(name: str, rst_path: Path, glyphs_version: int | None = None) -> dict | None:
     """Read a standalone function by name."""
     functions = _parse_rst.parse_standalone_functions(rst_path)
     name_lower = name.lower()
     for func in functions:
         if func["name"].lower() == name_lower:
-            return func
+            availability = _availability.function_availability(func["name"])
+            if not _availability.allowed(availability, glyphs_version):
+                return _glyphs4_only_error(f"{func['name']}()")
+            return {**func, "availability": availability}
     return None
+
+
+def _glyphs3_only_class(name: str) -> dict | None:
+    """Describe a class that Glyphs 3 documents and the Glyphs 4 API does not."""
+    baseline = _availability.load_baseline()
+    if baseline is None:
+        return None
+    for known, members in baseline["classes"].items():
+        if known.lower() == name.lower():
+            return {
+                "name": known,
+                "availability": "glyphs3-only",
+                "members": members,
+                "note": _GLYPHS3_ONLY_NOTE,
+            }
+    return None
+
+
+def _output(result: dict | None, not_found: str, class_name: str | None = None):
+    if result is None and class_name:
+        result = _glyphs3_only_class(class_name)
+    if result is None:
+        _sdk_utils.output_error(not_found)
+    if "error" in result:
+        _sdk_utils.output_json(result)
+        raise SystemExit(1)
+    _sdk_utils.output_json(result)
 
 
 def main():
@@ -104,7 +214,12 @@ def main():
     parser.add_argument("--summary", "-s", action="store_true", help="Names only")
     parser.add_argument("--relationships", "-r", action="store_true", help="Cross-references")
     parser.add_argument("--function", "-f", dest="func_name", help="Standalone function name")
+    parser.add_argument(
+        "--glyphs-version", type=int, choices=[3, 4],
+        help="Glyphs version the user works with; 3 leaves out Glyphs 4-only symbols",
+    )
     args = parser.parse_args()
+    version = args.glyphs_version
 
     try:
         rst_path = _sdk_utils.get_sphinx_rst_path()
@@ -112,35 +227,29 @@ def main():
         _sdk_utils.output_error(str(e))
 
     if args.func_name:
-        result = read_function(args.func_name, rst_path)
-        if result is None:
-            _sdk_utils.output_error(f"Function not found: {args.func_name}")
-        _sdk_utils.output_json(result)
+        _output(read_function(args.func_name, rst_path, version), f"Function not found: {args.func_name}")
         return
 
     if not args.class_name:
         _sdk_utils.output_error("Provide a class name or --function")
 
     if args.member:
-        result = read_member(args.class_name, args.member, rst_path)
-        if result is None:
-            _sdk_utils.output_error(f"Member not found: {args.class_name}.{args.member}")
-        _sdk_utils.output_json(result)
+        _output(
+            read_member(args.class_name, args.member, rst_path, version),
+            f"Member not found: {args.class_name}.{args.member}",
+        )
     elif args.summary:
-        result = read_class_summary(args.class_name, rst_path)
-        if result is None:
-            _sdk_utils.output_error(f"Class not found: {args.class_name}")
-        _sdk_utils.output_json(result)
+        _output(
+            read_class_summary(args.class_name, rst_path, version),
+            f"Class not found: {args.class_name}", args.class_name,
+        )
     elif args.relationships:
-        result = read_relationships(args.class_name, rst_path)
-        if result is None:
-            _sdk_utils.output_error(f"Class not found: {args.class_name}")
-        _sdk_utils.output_json(result)
+        _output(read_relationships(args.class_name, rst_path), f"Class not found: {args.class_name}")
     else:
-        result = read_class_info(args.class_name, rst_path)
-        if result is None:
-            _sdk_utils.output_error(f"Class not found: {args.class_name}")
-        _sdk_utils.output_json(result)
+        _output(
+            read_class_info(args.class_name, rst_path, version),
+            f"Class not found: {args.class_name}", args.class_name,
+        )
 
 
 if __name__ == "__main__":

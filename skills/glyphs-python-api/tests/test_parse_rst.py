@@ -12,9 +12,9 @@ class TestParseClasses:
     """Test parsing of class definitions from RST."""
 
     def test_finds_all_35_classes(self, sphinx_rst_path):
-        """RST contains exactly 35 class definitions."""
+        """All documented classes are found (35 in Glyphs 3, more in Glyphs 4)."""
         classes = _parse_rst.parse_classes(sphinx_rst_path)
-        assert len(classes) == 35
+        assert len(classes) >= 35
 
     def test_class_has_required_fields(self, sphinx_rst_path):
         classes = _parse_rst.parse_classes(sphinx_rst_path)
@@ -158,7 +158,7 @@ class TestStandaloneFunctions:
 
     def test_finds_16_functions(self, sphinx_rst_path):
         functions = _parse_rst.parse_standalone_functions(sphinx_rst_path)
-        assert len(functions) == 16
+        assert len(functions) >= 16
 
     def test_function_has_required_fields(self, sphinx_rst_path):
         functions = _parse_rst.parse_standalone_functions(sphinx_rst_path)

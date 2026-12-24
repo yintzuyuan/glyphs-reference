@@ -1,11 +1,27 @@
 ---
 name: glyphs-python-api
-description: "Queries Glyphs Python Scripting API reference (35 classes, 16 functions, 133 constants) parsed from Sphinx RST documentation. Use when looking up GSFont/GSLayer/GSGlyph Python API properties, searching for scripting methods, reading class documentation, or finding code examples for Glyphs Python scripting."
+description: "Queries the Glyphs Python Scripting API reference (classes, functions, constants) built from the GlyphsSDK wrapper source, and marks which symbols exist in Glyphs 3, Glyphs 4, or both. Use when looking up GSFont/GSLayer/GSGlyph Python API properties, searching for scripting methods, reading class documentation, finding code examples for Glyphs Python scripting, or checking whether an API is available in Glyphs 3 versus Glyphs 4."
 ---
 
 # Glyphs Python API Reference
 
-Python Scripting API reference extracted from GlyphsSDK Sphinx documentation. Covers all 35 wrapper classes, standalone helper functions, and constants with their actual values.
+Python Scripting API reference built from the GlyphsSDK wrapper source. Covers all wrapper classes, standalone helper functions, and constants with their actual values.
+
+## Glyphs 3 or Glyphs 4 — settle this first
+
+The bundled SDK documents the **Glyphs 4** API. Many people still work in Glyphs 3, and code that uses a Glyphs 4-only symbol fails there. Before recommending any API:
+
+1. **Find out which version the user targets.** Use what they said, what the project shows (a `.glyphs` file's `.formatVersion`, a plugin's stated minimum version), or what is installed (`ls /Applications | grep -i glyphs`). If both are installed or nothing settles it, ask.
+2. **Glyphs 3 user → pass `--glyphs-version 3` to every query.** Glyphs 4-only symbols are then left out, and asking for one by name returns an error instead of documentation.
+3. **Version unknown, or the code must run on both → query without the flag and read `availability`.** Every class, member, function, and constant carries `"availability": "glyphs3+4"` or `"glyphs4-only"`. Do not put a `glyphs4-only` symbol into code for a Glyphs 3 user. If it is the only way to do something, say so and offer a guarded form (`if Glyphs.versionNumber >= 4:`).
+4. **Glyphs 3-only symbols** (removed or renamed in Glyphs 4) show up as `glyphs3_only_members` in class output. Their documentation is not bundled; point to the `Glyphs3` branch of GlyphsSDK. Do not use them in code meant for Glyphs 4.
+
+Availability comes from comparing the Glyphs 4 API against symbol names taken from the `Glyphs3` branch (`references/glyphs3-api-baseline.json`), not from upstream's `versionadded` notes, which cover only about a quarter of the Glyphs 4 additions. It reflects what is *documented* for each version. If the baseline file is missing, availability reads `"unknown"`: treat that as unverified, not as available.
+
+```bash
+# Everything that differs between Glyphs 3 and Glyphs 4, in one call
+python3 scripts/search_api.py --glyphs3-diff
+```
 
 ## Scripts
 
@@ -21,37 +37,46 @@ Python Scripting API reference extracted from GlyphsSDK Sphinx documentation. Co
 ### Browse Classes
 
 ```bash
-# List all 35 classes with property/method counts
-python scripts/search_api.py
+# List all classes with property/method counts
+python3 scripts/search_api.py
+
+# Same, as a Glyphs 3 user sees it
+python3 scripts/search_api.py --glyphs-version 3
 
 # Search across classes, properties, methods, constants
-python scripts/search_api.py --search "layer"
+python3 scripts/search_api.py --search "layer"
 
 # List all constants with values
-python scripts/search_api.py --constants
+python3 scripts/search_api.py --constants
 
 # List standalone functions
-python scripts/search_api.py --functions
+python3 scripts/search_api.py --functions
 ```
 
 ### Read Details
 
 ```bash
 # Full class details (properties + methods + descriptions)
-python scripts/read_class.py GSFont
+python3 scripts/read_class.py GSFont
 
-# Specific member (type, description, examples)
-python scripts/read_class.py GSFont --member masters
+# Specific member (type, description, examples, availability)
+python3 scripts/read_class.py GSFont --member masters
 
-# Summary (property/method names only)
-python scripts/read_class.py GSFont --summary
+# Summary (names only, with glyphs4_only_members / glyphs3_only_members)
+python3 scripts/read_class.py GSFontMaster --summary
 
 # Cross-reference relationships
-python scripts/read_class.py GSFont --relationships
+python3 scripts/read_class.py GSFont --relationships
 
 # Standalone function details
-python scripts/read_class.py --function divideCurve
+python3 scripts/read_class.py --function divideCurve
+
+# Glyphs 3 user: Glyphs 4-only symbols are refused
+python3 scripts/read_class.py GSFontMaster --member gridMainHorizontal --glyphs-version 3
+# → {"error": "GSFontMaster.gridMainHorizontal is Glyphs 4-only and not available in Glyphs 3.", ...}
 ```
+
+Members also report `version_added` and `deprecated` when upstream documents them.
 
 ## Workflow Example
 
@@ -59,19 +84,19 @@ python scripts/read_class.py --function divideCurve
 User: "How do I access font masters in Python?"
 
 1. Search for relevant classes:
-   $ python scripts/search_api.py --search "master"
+   $ python3 scripts/search_api.py --search "master"
    → GSFontMaster class + related properties
 
 2. Read the class overview:
-   $ python scripts/read_class.py GSFontMaster --summary
+   $ python3 scripts/read_class.py GSFontMaster --summary
    → All property/method names
 
 3. Get specific member details:
-   $ python scripts/read_class.py GSFontMaster --member customParameters
+   $ python3 scripts/read_class.py GSFontMaster --member customParameters
    → Description, type, code examples
 
 4. Check relationships:
-   $ python scripts/read_class.py GSFontMaster --relationships
+   $ python3 scripts/read_class.py GSFontMaster --relationships
    → Referenced by GSFont, GSLayer, etc.
 ```
 
@@ -79,8 +104,11 @@ User: "How do I access font masters in Python?"
 
 | Source | Content |
 |--------|---------|
-| Sphinx `index.rst` | Class descriptions, property types, method params, examples, cross-references |
-| `__init__.py` | Constant actual values (e.g., `LINE = "line"`, `STEM = 0`) |
+| `ObjectWrapper/GlyphsApp/__init__.py` docstrings | Class descriptions, property types, method params, examples, cross-references, version notes |
+| `__init__.py` assignments | Constant actual values (e.g., `LINE = "line"`, `STEM = 0`) |
+| `references/glyphs3-api-baseline.json` | Symbol names of the Glyphs 3 API, for the `availability` field |
+
+The documentation is rebuilt from the wrapper docstrings on each run, the same way upstream generates its Sphinx pages. The `index.rst` committed to GlyphsSDK is a stale build product (last refreshed February 2024) and is used only as a fallback when the wrapper source is missing.
 
 ## Third-party Plugin APIs
 
@@ -88,10 +116,17 @@ User: "How do I access font masters in Python?"
 
 ## Additional Resources
 
-- **`references/class-index.md`** — Index of all 35 classes grouped by domain (Application / Font / Glyph / Layer-geometry / View / FontInfo / Utility), 16 standalone functions by category, and 133 constants in 12 named groups. Read this first to navigate quickly before running the search scripts.
+- **`references/class-index.md`** — Index of all classes grouped by domain (Application / Font / Glyph / Layer-geometry / View / FontInfo / Utility), standalone functions by category, and constants by category, with Glyphs 4-only classes and functions marked. Read this first to navigate quickly before running the search scripts.
 
 ## Requirements
 
 - Python 3.10+ (standard library only)
-- GlyphsSDK submodule cloned
-- `GLYPHS_SDK_PATH` environment variable pointing to GlyphsSDK directory
+- GlyphsSDK submodule initialized, or `GLYPHS_SDK_PATH` pointing to a GlyphsSDK checkout. A set but wrong `GLYPHS_SDK_PATH` is an error, not a fallback.
+
+## Maintenance
+
+After the `Glyphs3` branch of GlyphsSDK changes, regenerate the baseline from a checkout of that branch:
+
+```bash
+python3 scripts/build_glyphs3_baseline.py /path/to/GlyphsSDK-Glyphs3
+```

@@ -12,14 +12,22 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 # Skill root (glyphs-file-format/)
 SKILL_ROOT = Path(__file__).parent.parent
 
-# GlyphsSDK path relative to skill
-SDK_PATH = SKILL_ROOT.parent.parent.parent.parent / "GlyphsSDK"
+# GlyphsSDK path relative to skill.
+# Order: standalone repo layout first, then marketplace-embedded layout.
+_SDK_CANDIDATES = (
+    SKILL_ROOT.parent.parent / "GlyphsSDK",
+    SKILL_ROOT.parent.parent.parent.parent / "GlyphsSDK",
+)
+SDK_PATH = next(
+    (p for p in _SDK_CANDIDATES if (p / "GlyphsFileFormat").is_dir()),
+    _SDK_CANDIDATES[0],
+)
 
 
 @pytest.fixture
 def sdk_path():
     """Return the GlyphsSDK path, skip if not present."""
-    if not SDK_PATH.exists():
+    if not (SDK_PATH / "GlyphsFileFormat").is_dir():
         pytest.skip("GlyphsSDK submodule not available")
     return SDK_PATH
 
@@ -39,6 +47,15 @@ def spec_v2_path(sdk_path):
     path = sdk_path / "GlyphsFileFormat" / "GlyphsFileFormatv2.md"
     if not path.exists():
         pytest.skip("GlyphsFileFormatv2.md not found")
+    return path
+
+
+@pytest.fixture
+def spec_v4_path(sdk_path):
+    """Return path to GlyphsFileFormatv4.md."""
+    path = sdk_path / "GlyphsFileFormat" / "GlyphsFileFormatv4.md"
+    if not path.exists():
+        pytest.skip("GlyphsFileFormatv4.md not found")
     return path
 
 
@@ -73,6 +90,24 @@ def sample_spec_v3():
 - <a name="spec-glyphs-3-glyph"></a><code><strong>glyph</strong>: object</code> – (`GSGlyph`)
     - <code><strong>glyphname</strong>: string</code> – The name of the glyph.
     - <code><strong>layers</strong>: array</code> – The layers.
+
+## Changes
+"""
+
+
+@pytest.fixture
+def sample_spec_v4():
+    """Mock v4 spec markdown using the current layout (anchor after <code>)."""
+    return """\
+## Definitions
+
+- <code><strong>anchor</strong>: object</code><a name="spec-glyphs-4-anchor"></a> – (`GSAnchor`)
+    - <code><strong>name</strong>: string</code> – The name of the anchor.
+    - <code><strong>pos</strong>: array = [0, 0]</code> – The position. See [`pos`](#spec-glyphs-4-pos).
+- <code><strong>kerningContext</strong>: object = {}</code><a name="spec-glyphs-4-kerningContext"></a> – Maps kerning contexts to kerning definitions.
+    - <code><strong>dependencies</strong>: object = {}</code> – Maps dependency class names.
+- <code><strong>pos</strong>: array</code><a name="spec-glyphs-4-pos"></a>
+    - <code><strong>#0</strong>: number</code> – X.
 
 ## Changes
 """
