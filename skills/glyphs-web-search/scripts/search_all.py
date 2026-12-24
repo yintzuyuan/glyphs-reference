@@ -2,11 +2,11 @@
 """Search all Glyphs resources concurrently.
 
 Usage:
-    python search_all.py <query> [--limit N]
+    python3 search_all.py <query> [--limit N]
 
 Examples:
-    python search_all.py "variable font"
-    python search_all.py "kerning" --limit 5
+    python3 search_all.py "variable font"
+    python3 search_all.py "kerning" --limit 5
 
 Output:
     Combined results from forum, tutorials, and news.

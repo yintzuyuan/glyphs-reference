@@ -10,17 +10,16 @@ SKILL_ROOT = Path(__file__).parent.parent
 # Scripts directory
 SCRIPTS_DIR = SKILL_ROOT / "scripts"
 
-# Glyphs 3 app path
-GLYPHS_APP = Path("/Applications/Glyphs 3.app")
-
-# Whether Glyphs 3 is installed
-GLYPHS_INSTALLED = GLYPHS_APP.is_dir()
+# Whether a Glyphs app the scripts can use is installed (Glyphs 4 or Glyphs 3)
+GLYPHS_INSTALLED = any(
+    Path(f"/Applications/Glyphs {v}.app").is_dir() for v in ("4", "3")
+)
 
 
 def pytest_configure(config):
     """Register custom markers."""
     config.addinivalue_line("markers", "slow: slow tests, skipped unless selected with '-m slow'")
-    config.addinivalue_line("markers", "requires_glyphs: marks tests requiring Glyphs 3 installation")
+    config.addinivalue_line("markers", "requires_glyphs: marks tests requiring a Glyphs installation")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -34,7 +33,7 @@ def pytest_collection_modifyitems(config, items):
 
     if GLYPHS_INSTALLED:
         return
-    skip_marker = pytest.mark.skip(reason="Glyphs 3 not installed")
+    skip_marker = pytest.mark.skip(reason="Glyphs not installed")
     for item in items:
         if "requires_glyphs" in item.keywords:
             item.add_marker(skip_marker)

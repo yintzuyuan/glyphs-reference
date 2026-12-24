@@ -1,6 +1,9 @@
 #!/bin/bash
 # Glyphs UI Term Translator - Hub-and-Spoke Architecture
-# Translates Glyphs 3.app UI terms between any supported languages via English hub
+# Translates Glyphs UI terms between any supported languages via English hub
+#
+# App selection: GLYPHS_APP_PATH > GLYPHS_VERSION (3 or 4) > Glyphs 4 > Glyphs 3.
+# Each app gets its own cache, rebuilt automatically when the app build changes.
 #
 # Usage:
 #   ./translate-term.sh <term>                    # Auto-translate to English
@@ -16,21 +19,31 @@
 set -euo pipefail
 
 # === Configuration ===
-GLYPHS_APP="/Applications/Glyphs 3.app"
-CACHE_DIR="/tmp/glyphs-vocab-cache"
-CACHE_VERSION="1"
+CACHE_VERSION="2"
 
-# Three-tier search paths
-MAIN_RESOURCES="$GLYPHS_APP/Contents/Resources"
-FRAMEWORK_RESOURCES="$GLYPHS_APP/Contents/Frameworks/GlyphsCore.framework/Versions/A/Resources"
-PLUGINS_DIR="$GLYPHS_APP/Contents/PlugIns"
+# shellcheck source=_glyphs_app.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_glyphs_app.sh"
+
+# Set by check_glyphs_installed
+GLYPHS_APP=""
+CACHE_DIR=""
+CACHE_STAMP=""
+MAIN_RESOURCES=""
+PLUGINS_DIR=""
 
 # === Utility Functions ===
 check_glyphs_installed() {
-    if [[ ! -d "$GLYPHS_APP" ]]; then
-        echo "error: Glyphs 3 not found at $GLYPHS_APP" >&2
-        exit 1
-    fi
+    resolve_glyphs_app || exit 1
+
+    # Three-tier search paths (framework dirs are in GLYPHS_FRAMEWORK_RESOURCES)
+    MAIN_RESOURCES="$GLYPHS_APP/Contents/Resources"
+    PLUGINS_DIR="$GLYPHS_APP/Contents/PlugIns"
+
+    # One cache per app; the stamp invalidates it when the app build changes
+    local build
+    build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$GLYPHS_APP/Contents/Info.plist" 2>/dev/null || echo "unknown")
+    CACHE_DIR="/tmp/glyphs-vocab-cache/$(printf '%s' "$GLYPHS_APP_NAME" | tr -c 'A-Za-z0-9._-' '-')"
+    CACHE_STAMP="${CACHE_VERSION}|${GLYPHS_APP}|${build}"
 }
 
 list_available_locales() {
@@ -53,7 +66,7 @@ is_cache_valid() {
     reverse_cache=$(get_reverse_cache)
 
     [[ -f "$version_file" ]] && \
-    [[ "$(cat "$version_file" 2>/dev/null)" == "$CACHE_VERSION" ]] && \
+    [[ "$(cat "$version_file" 2>/dev/null)" == "$CACHE_STAMP" ]] && \
     [[ -f "$reverse_cache" ]]
 }
 
@@ -80,13 +93,16 @@ build_forward_index() {
         done >> "$cache_file"
     fi
 
-    # 2. Framework .strings
-    local framework_lproj="$FRAMEWORK_RESOURCES/${locale}.lproj"
-    if [[ -d "$framework_lproj" ]]; then
-        find "$framework_lproj" -name "*.strings" -type f 2>/dev/null | while read -r f; do
-            parse_strings_file "$f"
-        done >> "$cache_file"
-    fi
+    # 2. Framework .strings (GlyphsCore; in Glyphs 4 also GlyphsApp)
+    local framework_resources framework_lproj
+    for framework_resources in ${GLYPHS_FRAMEWORK_RESOURCES[@]+"${GLYPHS_FRAMEWORK_RESOURCES[@]}"}; do
+        framework_lproj="$framework_resources/${locale}.lproj"
+        if [[ -d "$framework_lproj" ]]; then
+            find "$framework_lproj" -name "*.strings" -type f 2>/dev/null | while read -r f; do
+                parse_strings_file "$f"
+            done >> "$cache_file"
+        fi
+    done
 
     # 3. Plugins .strings
     for plugin in "$PLUGINS_DIR"/*.glyph*; do
@@ -178,7 +194,7 @@ build_reverse_index() {
 }
 
 rebuild_cache() {
-    echo "Building cache..." >&2
+    echo "Building cache for $GLYPHS_APP_NAME..." >&2
     mkdir -p "$CACHE_DIR"
 
     # Build forward indices for all locales
@@ -192,7 +208,7 @@ rebuild_cache() {
     build_reverse_index
 
     # Write version file
-    echo "$CACHE_VERSION" > "$CACHE_DIR/version"
+    echo "$CACHE_STAMP" > "$CACHE_DIR/version"
 
     local count
     count=$(wc -l < "$(get_reverse_cache)" | tr -d ' ')

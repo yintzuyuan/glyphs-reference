@@ -106,11 +106,17 @@ Key SDK paths:
 | Resource | Path under SDK root |
 |---|---|
 | Python API source | `ObjectWrapper/GlyphsApp/__init__.py` |
-| Obj-C headers (174 files) | `GlyphsHeaders/` |
 | Plugin templates | `Python Templates/` |
 | Plugin samples | `Python Samples/` |
-| Vanilla UI source | `ObjectWrapper/GlyphsApp/UI/` |
+| Wrapper UI helpers | `ObjectWrapper/GlyphsApp/UI/` |
 | File format spec | `GlyphsFileFormat/` |
+
+Resources outside the SDK (the SDK does not contain them):
+
+| Resource | Location |
+|---|---|
+| Obj-C headers | Inside the app: `/Applications/Glyphs <3 or 4>.app/Contents/Frameworks/GlyphsCore.framework/Versions/A/Headers/`; Glyphs 4 also has `GlyphsApp.framework` (plugin protocols live there). See `glyphs-objc-headers`. |
+| Vanilla library | `~/Library/Application Support/Glyphs <3 or 4>/Repositories/vanilla/Lib/vanilla/`. See `glyphs-vanilla-ui`. |
 
 Web sources:
 
@@ -118,7 +124,8 @@ Web sources:
 |---|---|---|
 | Forum | `site:forum.glyphsapp.com` | WebSearch |
 | Tutorials | `site:glyphsapp.com/learn` | WebSearch |
-| Handbook | `docu.glyphsapp.com` | WebFetch |
+| Handbook | `handbook.glyphsapp.com` | WebFetch |
+| Python API docs (rendered) | `docu.glyphsapp.com` | WebFetch |
 
 ## Output format
 

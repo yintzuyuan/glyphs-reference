@@ -26,11 +26,24 @@ class TestGetVanillaPath:
         assert result == vanilla_path
 
     def test_default_path_fallback(self, vanilla_path, monkeypatch):
-        """Falls back to default Glyphs 3 path."""
+        """Falls back to the installed Glyphs application support folder."""
         monkeypatch.delenv("GLYPHS_VANILLA_PATH", raising=False)
         monkeypatch.delenv("GLYPHS_REPOSITORIES_PATH", raising=False)
+        monkeypatch.delenv("GLYPHS_VERSION", raising=False)
         result = _vanilla_utils.get_vanilla_path()
         assert result == vanilla_path
+
+    def test_prefers_glyphs_4_then_glyphs_3(self, tmp_path, monkeypatch):
+        """Glyphs 4 location wins when both exist; Glyphs 3 is the fallback."""
+        g4 = tmp_path / "Glyphs 4" / "vanilla"
+        g3 = tmp_path / "Glyphs 3" / "vanilla"
+        g3.mkdir(parents=True)
+        monkeypatch.delenv("GLYPHS_VANILLA_PATH", raising=False)
+        monkeypatch.delenv("GLYPHS_REPOSITORIES_PATH", raising=False)
+        monkeypatch.setattr(_vanilla_utils, "_app_support_candidates", lambda rel: [g4, g3])
+        assert _vanilla_utils.get_vanilla_path() == g3
+        g4.mkdir(parents=True)
+        assert _vanilla_utils.get_vanilla_path() == g4
 
     def test_not_found_raises(self, monkeypatch):
         """Raises FileNotFoundError when no path exists."""

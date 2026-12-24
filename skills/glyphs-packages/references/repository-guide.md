@@ -11,8 +11,10 @@
 
 ## Three-Tier Directory Layout
 
+One such tree exists per Glyphs version (`Glyphs 3/`, `Glyphs 4/`); they are independent.
+
 ```
-~/Library/Application Support/Glyphs 3/
+~/Library/Application Support/Glyphs <3 or 4>/
 ├── Repositories/   ← every installed package (git clone, plugins + scripts + modules mixed)
 ├── Scripts/        ← enabled script collections + Python modules (symlinks → Repositories/)
 └── Plugins/        ← enabled plugin bundles (symlinks → Repositories/*.glyphsPlugin)

@@ -2,8 +2,8 @@
 """Fetch specific Custom Parameter details from Glyphs Handbook.
 
 Usage:
-    python fetch_custom_parameter.py "blueScale"
-    python fetch_custom_parameter.py "Color" --fuzzy
+    python3 fetch_custom_parameter.py "blueScale"
+    python3 fetch_custom_parameter.py "Color" --fuzzy
 
 Output:
     Full description of the specified parameter(s).

@@ -11,13 +11,17 @@ Use this skill whenever the question involves the plugin's version-history surfa
 
 ## Path Resolution
 
-```
-${GLYPHS_LIGHT_TABLE_PATH:-~/Library/Application Support/Glyphs 3/Repositories/Light-Table}
-```
+Resolved in this order; the first location that exists is used:
+
+1. `$GLYPHS_LIGHT_TABLE_PATH`
+2. `~/Library/Application Support/Glyphs 4/Repositories/Light-Table`
+3. `~/Library/Application Support/Glyphs 3/Repositories/Light-Table`
+
+Set `GLYPHS_VERSION=3` or `GLYPHS_VERSION=4` to look in one version's folder only.
 
 API source: `{path}/Python API/lighttable/__init__.py`
 
-If `GLYPHS_LIGHT_TABLE_PATH` is unset, the default Glyphs 3 install location is used. The skill exits with a clear error if neither location holds the plugin.
+The skill exits with a clear error, listing the locations it tried, if none holds the plugin. The script reads whatever copy is installed, so its output reflects that copy's version of the API.
 
 ## Scripts
 
@@ -49,10 +53,23 @@ python3 scripts/read_api.py --search "version"
 
 | Enum | Scope | Values | Used by |
 |---|---|---|---|
-| `DocumentState` | Font-level repo status | `OPERATIONAL`, `UNINITIALIZED`, `UNAVAILABLE`, … | `font.lt_document_state` |
-| `ObjectStatus` | Per-glyph / per-layer modification | `UNCHANGED`, `MODIFIED`, `ADDED`, `REMOVED` | `glyph.lt_status`, `layer.lt_status` |
+| `DocumentState` | Font-level repo status | `UNKNOWN`, `NO_FILE`, `NO_REPOSITORY`, `ERROR`, `OPERATIONAL` | `font.lt_document_state` |
+| `ObjectStatus` | Per-glyph / per-layer modification | `UNKNOWN`, `UNMODIFIED`, `ADDED`, `MODIFIED` | `glyph.lt_status`, `layer.lt_status` |
 
-A font must reach `DocumentState.OPERATIONAL` before any other `lt_*` call returns meaningful data.
+A font must reach `DocumentState.OPERATIONAL` before any other `lt_*` call returns meaningful data. Both enums read `UNKNOWN` shortly after a document opens, while Light Table is still gathering information.
+
+There is no "removed" status: a deleted glyph is no longer in `font.glyphs`, so it has nothing to report a status on. Use `font.lt_glyph_changeset_of_record(record)` to compare against a past version.
+
+**Spelling caveat.** Older Light Table releases spell the last member `ObjectStatus.MODIFED` (a typo in the plugin source); the official documentation and newer releases use `MODIFIED`. Run `python3 scripts/read_api.py ObjectStatus` to see which the installed copy has, and in code meant to run on either, compare by value: `glyph.lt_status.value == 3`.
+
+### Data types
+
+| Type | Attributes |
+|---|---|
+| `Record` | `commit`, `filepath`. A wrapper around a Git commit; it holds no font. |
+| `Commit` | `id`, `summary`, `author`, `committer` |
+| `Signature` | `name`, `email_address`, `datetime` |
+| `Version` | `font` (a `GSFont`), `record`. Obtained by loading a `Record`. |
 
 ### Bridge architecture
 
@@ -64,7 +81,7 @@ A font must reach `DocumentState.OPERATIONAL` before any other `lt_*` call retur
 
 | Goal | Call | Scope |
 |---|---|---|
-| Load entire font at a past commit | `font.lt_load_version(record, callback)` | Whole document, replaces current view |
+| Load entire font at a past commit | `font.lt_load_version(record, callback)` | Asynchronous; hands a `Version` holding a separate `GSFont` to the callback |
 | Get a handle to restore a single glyph | `glyph.lt_restoration_info()` → `RestorationInfo` | Glyph-level, surgical |
 | Restore one glyph from history | `info.restore_glyph_as_replacement()` | Single glyph, keeps rest of font intact |
 
@@ -80,11 +97,11 @@ font = Glyphs.font
 
 # 1. Guard: is the font actually under Light Table control?
 if font.lt_document_state != DocumentState.OPERATIONAL:
-    print("Font not in an operational Light Table repo.")
-    return
+    raise SystemExit("Font not in an operational Light Table repo.")
 
 # 2. Iterate glyphs and surface modifications
-modified = [g for g in font.glyphs if g.lt_status == ObjectStatus.MODIFIED]
+# (ObjectStatus.MODIFIED has value 3; older plugin copies spell it MODIFED)
+modified = [g for g in font.glyphs if g.lt_status.value == 3]
 print(f"{len(modified)} modified glyphs:")
 for g in modified:
     print(f"  {g.name}")
@@ -104,20 +121,23 @@ This is the canonical pattern: check `DocumentState` first, then filter on `Obje
 import lighttable
 
 font = Glyphs.font
-records = font.lt_available_records   # list[VersionRecord]
+records = font.lt_available_records   # list[Record], or None outside a Git repository
 
 # Show last 5
-for r in records[:5]:
-    print(r.commit_summary, r.date)
+for r in (records or [])[:5]:
+    print(r.commit.id, r.commit.summary, r.commit.author.datetime)
 
 # Load the second-most-recent
-def on_loaded(success):
-    print("Loaded:", success)
+def on_loaded(version, error):
+    if error is not None:
+        print("Load failed:", error)
+        return
+    print("Loaded:", version.font, "from", version.record.commit.summary)
 
 font.lt_load_version(records[1], on_loaded)
 ```
 
-The callback runs asynchronously after Light Table finishes the load.
+The callback runs asynchronously after Light Table finishes the load. It receives two arguments: a `Version` and an `NSError`. On success the error is `None`; on failure the version is `None`.
 
 ## ObjC selector mapping
 
@@ -134,8 +154,9 @@ Run `python3 scripts/read_api.py <TypeName>` and look at the `objc_selector` fie
 ## Common edge cases
 
 - **Light Table not installed** → `import lighttable` raises `ModuleNotFoundError`. Catch and degrade gracefully.
-- **Font not in a Git repo** → `font.lt_document_state` returns `DocumentState.UNAVAILABLE` or similar; do not proceed with history calls.
-- **Uninitialized state right after opening** → some calls return `None` until the first index pass completes. Re-query after a short delay or wait for the relevant Light Table notification.
+- **Font not saved, or not in a Git repo** → `font.lt_document_state` is `DocumentState.NO_FILE` or `DocumentState.NO_REPOSITORY`, and `font.lt_available_records` is `None`; do not proceed with history calls.
+- **Repository problem** → `DocumentState.ERROR`.
+- **Right after opening** → states read `UNKNOWN` until Light Table has evaluated the document. Re-query after a short delay.
 - **`lt_restoration_info()` returns `None`** → the glyph is unchanged or has no recoverable history; this is expected, not an error.
 - **`lt_load_version` callback never fires** → ensure the script holds a strong reference to the callback; weak references get collected before Light Table's async load completes.
 
@@ -151,7 +172,7 @@ Run `python3 scripts/read_api.py <TypeName>` and look at the `objc_selector` fie
 
 ## Prerequisites
 
-- Light Table installed in Glyphs 3 (`com.formkunft.LightTable`)
+- Light Table installed in Glyphs (`com.formkunft.LightTable`)
 - Font in a Git repository
 - Script runs in Glyphs context (`import lighttable`)
 

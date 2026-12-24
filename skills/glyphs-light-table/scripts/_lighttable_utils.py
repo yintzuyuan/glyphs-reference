@@ -9,13 +9,27 @@ import os
 import sys
 from pathlib import Path
 
-_DEFAULT_LT_PATH = (
-    Path.home() / "Library/Application Support/Glyphs 3/Repositories/Light-Table"
-)
+_RELATIVE_LT_PATH = "Repositories/Light-Table"
+
+
+def _app_support_candidates(relative: str) -> list[Path]:
+    """Candidate locations under ~/Library/Application Support/Glyphs <N>/.
+
+    GLYPHS_VERSION (3 or 4) pins one version. Otherwise Glyphs 4 is tried
+    first, then Glyphs 3, and the first location that exists wins.
+    """
+    version = os.environ.get("GLYPHS_VERSION")
+    versions = [version] if version else ["4", "3"]
+    base = Path.home() / "Library" / "Application Support"
+    return [base / f"Glyphs {v}" / relative for v in versions]
 
 
 def get_lighttable_path() -> Path:
-    """Resolve Light Table path: GLYPHS_LIGHT_TABLE_PATH env var > default path."""
+    """Resolve Light Table path.
+
+    Order: GLYPHS_LIGHT_TABLE_PATH > the Glyphs 4 Repositories folder > the
+    Glyphs 3 Repositories folder (GLYPHS_VERSION pins one of the two).
+    """
     env_path = os.environ.get("GLYPHS_LIGHT_TABLE_PATH")
     if env_path:
         path = Path(env_path)
@@ -23,12 +37,14 @@ def get_lighttable_path() -> Path:
             raise FileNotFoundError(f"Light Table not found at: {path}")
         return path
 
-    if _DEFAULT_LT_PATH.is_dir():
-        return _DEFAULT_LT_PATH
+    candidates = _app_support_candidates(_RELATIVE_LT_PATH)
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
 
     raise FileNotFoundError(
         "Light Table not found. Set GLYPHS_LIGHT_TABLE_PATH or install via "
-        "Glyphs Plugin Manager."
+        "Glyphs Plugin Manager. Looked in: " + ", ".join(str(c) for c in candidates)
     )
 
 

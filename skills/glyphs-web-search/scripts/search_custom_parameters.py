@@ -5,9 +5,9 @@ This script handles the large custom-parameter-descriptions page (105K+ chars)
 by parsing parameters into an index and supporting targeted searches.
 
 Usage:
-    python search_custom_parameters.py                  # List all parameter names
-    python search_custom_parameters.py "blue"           # Search by keyword
-    python search_custom_parameters.py "blue" --detail  # Include descriptions
+    python3 search_custom_parameters.py                  # List all parameter names
+    python3 search_custom_parameters.py "blue"           # Search by keyword
+    python3 search_custom_parameters.py "blue" --detail  # Include descriptions
 
 Output:
     List of matching parameters with optional descriptions.

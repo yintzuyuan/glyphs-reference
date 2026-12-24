@@ -32,19 +32,19 @@ The bundled SDK is the **Glyphs 4** branch. Many plugin authors still target Gly
 
 ```bash
 # List all 7 plugin base classes with methods
-python scripts/search_methods.py
+python3 scripts/search_methods.py
 
 # Methods for a specific plugin type
-python scripts/search_methods.py --plugin reporter
+python3 scripts/search_methods.py --plugin reporter
 
 # Same, limited to what Glyphs 3 has
-python scripts/search_methods.py --plugin reporter --glyphs-version 3
+python3 scripts/search_methods.py --plugin reporter --glyphs-version 3
 
 # Search methods across all classes
-python scripts/search_methods.py --search foreground
+python3 scripts/search_methods.py --search foreground
 
 # Identify a specific method
-python scripts/search_methods.py --method drawForegroundForLayer_options_
+python3 scripts/search_methods.py --method drawForegroundForLayer_options_
 ```
 
 **Method type classification:**
@@ -59,29 +59,29 @@ python scripts/search_methods.py --method drawForegroundForLayer_options_
 
 ```bash
 # List all templates + samples
-python scripts/list_templates.py
+python3 scripts/list_templates.py
 
 # Only templates
-python scripts/list_templates.py --type template
+python3 scripts/list_templates.py --type template
 
 # Only samples
-python scripts/list_templates.py --type sample
+python3 scripts/list_templates.py --type sample
 ```
 
 ### Read Source Code
 
 ```bash
 # Read a template (with README)
-python scripts/read_template.py reporter
+python3 scripts/read_template.py reporter
 
 # Filter with specific variant
-python scripts/read_template.py filter --variant "without dialog"
+python3 scripts/read_template.py filter --variant "without dialog"
 
 # Read a sample by name
-python scripts/read_template.py "Smiley Panel Plugin"
+python3 scripts/read_template.py "Smiley Panel Plugin"
 
 # Read drawingTools.py
-python scripts/read_template.py --drawing-tools
+python3 scripts/read_template.py --drawing-tools
 ```
 
 ## Workflow Example
@@ -90,15 +90,15 @@ python scripts/read_template.py --drawing-tools
 User: "How do I implement a Reporter plugin?"
 
 1. Check available methods:
-   $ python scripts/search_methods.py --plugin reporter
+   $ python3 scripts/search_methods.py --plugin reporter
    → All methods with types and docstrings
 
 2. Get the template:
-   $ python scripts/read_template.py reporter
+   $ python3 scripts/read_template.py reporter
    → Source code + README guide
 
 3. Check a sample for real-world patterns:
-   $ python scripts/read_template.py "Smiley Panel Plugin"
+   $ python3 scripts/read_template.py "Smiley Panel Plugin"
    → Working example with AST analysis
 ```
 
