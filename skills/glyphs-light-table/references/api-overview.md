@@ -84,7 +84,7 @@ Access via `NSClassFromString()` / `objc_getClass()` in ObjC, or `objc.lookUpCla
 1. Check state:     font.lt_document_state == DocumentState.OPERATIONAL
 2. Get records:     records = font.lt_available_records
 3. Load version:    font.lt_load_version(record, callback)   # callback(version, error)
-4. Check status:    glyph.lt_status  (UNKNOWN / UNMODIFIED / ADDED / MODIFIED; older releases spell the last one MODIFED)
+4. Check status:    glyph.lt_status  (UNKNOWN / UNMODIFIED / ADDED / MODIFIED; release 0.18.2 spells the last one MODIFED)
 5. Get restore info: info = glyph.lt_restoration_info()
 6. Restore:         info.restore_glyph_as_replacement()
 ```

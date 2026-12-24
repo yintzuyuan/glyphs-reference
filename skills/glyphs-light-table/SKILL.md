@@ -60,7 +60,7 @@ A font must reach `DocumentState.OPERATIONAL` before any other `lt_*` call retur
 
 There is no "removed" status: a deleted glyph is no longer in `font.glyphs`, so it has nothing to report a status on. Use `font.lt_glyph_changeset_of_record(record)` to compare against a past version.
 
-**Spelling caveat.** Older Light Table releases spell the last member `ObjectStatus.MODIFED` (a typo in the plugin source); the official documentation and newer releases use `MODIFIED`. Run `python3 scripts/read_api.py ObjectStatus` to see which the installed copy has, and in code meant to run on either, compare by value: `glyph.lt_status.value == 3`.
+**Spelling caveat.** The current release (0.18.2, December 2022) spells the last member `ObjectStatus.MODIFED`, a typo in the plugin source; the official documentation writes `MODIFIED`. Run `python3 scripts/read_api.py ObjectStatus` to see what the installed copy has. Compare by value so the code survives a later fix: `glyph.lt_status.value == 3`.
 
 ### Data types
 
@@ -100,7 +100,7 @@ if font.lt_document_state != DocumentState.OPERATIONAL:
     raise SystemExit("Font not in an operational Light Table repo.")
 
 # 2. Iterate glyphs and surface modifications
-# (ObjectStatus.MODIFIED has value 3; older plugin copies spell it MODIFED)
+# (value 3 is the modified status; release 0.18.2 spells the member MODIFED)
 modified = [g for g in font.glyphs if g.lt_status.value == 3]
 print(f"{len(modified)} modified glyphs:")
 for g in modified:
