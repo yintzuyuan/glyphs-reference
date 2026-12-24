@@ -19,12 +19,19 @@ GLYPHS_INSTALLED = GLYPHS_APP.is_dir()
 
 def pytest_configure(config):
     """Register custom markers."""
-    config.addinivalue_line("markers", "slow: marks tests as slow (deselect with '-m \"not slow\"')")
+    config.addinivalue_line("markers", "slow: slow tests, skipped unless selected with '-m slow'")
     config.addinivalue_line("markers", "requires_glyphs: marks tests requiring Glyphs 3 installation")
 
 
 def pytest_collection_modifyitems(config, items):
-    """Skip tests marked requires_glyphs when Glyphs is not installed."""
+    """Skip slow tests unless asked for, and requires_glyphs tests without Glyphs."""
+    # Slow tests run only when the -m expression names them, e.g. `pytest -m slow`.
+    if "slow" not in (config.getoption("markexpr") or ""):
+        skip_slow = pytest.mark.skip(reason="slow test; run with: pytest -m slow")
+        for item in items:
+            if "slow" in item.keywords:
+                item.add_marker(skip_slow)
+
     if GLYPHS_INSTALLED:
         return
     skip_marker = pytest.mark.skip(reason="Glyphs 3 not installed")

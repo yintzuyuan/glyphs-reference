@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `skills/glyphs-python-api` — members of `GSUserNotification`, which upstream documents under `GSApplication`, are listed under their own class.
 - `skills/glyphs-python-api/references/class-index.md`, `skills/glyphs-sdk-reference/references/template-catalog.md`, and both `SKILL.md` files — counts and tables brought in line with the Glyphs 4 SDK (10 samples; `ReporterPlugin` 27 methods, `GeneralPlugin` 6).
 - `skills/glyphs-file-format/SKILL.md` — validator instructions now describe `validate-schema.py SCHEMA PLIST` (requires `openstep_plist` and `jsonschema`); the previous `validate.py` never existed and the old `validator/` directory was removed upstream.
+- `skills/glyphs-localization/tests` — tests marked `slow` (the cache rebuild, about 4.5 minutes) are skipped unless selected with `-m slow`.
 
 ### Fixed
 
